@@ -6,12 +6,10 @@
   <meta name="theme-color" content="#181714">
   <meta name="description" content="Explore Half Soul's considered interiors, move through a connected virtual home, and discover design concepts for every room.">
   <title>Half Soul — A House to Explore</title>
-  <link rel="preload" as="image" href="hero-villa.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="hero-villa.webp?v=52f483ecbe7a" media="(min-width: 721px)" fetchpriority="high">
+  <link rel="preload" as="image" href="hero-villa-mobile.webp?v=d989a47a5078" media="(max-width: 720px)" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://dl.polyhaven.org" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Italiana&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Italiana&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Italiana&display=swap" rel="stylesheet"></noscript>
@@ -38,21 +36,32 @@
     a { text-decoration: none; }
     .serif { font-family: var(--serif); font-weight: 400; }
     .eyebrow { color: var(--bronze); font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; }
-    .journey { position: relative; height: 1800vh; }
+    .journey { position: relative; height: 100svh; min-height: 520px; }
+    .journey.tour-active { height: 1800vh; }
     .viewport { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 520px; overflow: hidden; background: #22231f; isolation: isolate; }
-    #houseCanvas { display: block; width: 100%; height: 100%; outline: none; touch-action: pan-y; }
+    .hero-preview { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; transition: opacity .55s ease; }
+    .hero-preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+    #houseCanvas { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; outline: none; opacity: 0; pointer-events: none; touch-action: pan-y; transition: opacity .55s ease; }
+    .viewport.experience-ready #houseCanvas { opacity: 1; pointer-events: auto; }
+    .viewport.experience-ready .hero-preview { opacity: 0; }
     .viewport::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg,rgba(13,13,11,.42),transparent 42%),linear-gradient(0deg,rgba(13,13,11,.42),transparent 39%); }
-    .loading { position: absolute; z-index: 30; inset: 0; overflow: hidden; display: grid; place-items: center; background: #1e5788; transition: opacity .45s ease, visibility .45s ease; }
+    .loading { position: absolute; z-index: 30; inset: 0; overflow: hidden; display: grid; place-items: center; background: rgba(18,18,16,.3); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility .45s ease; }
+    .loading.active { opacity: 1; visibility: visible; }
     .loading.done { opacity: 0; visibility: hidden; }
+    .loading.failed { opacity: 1; visibility: visible; background: rgba(18,18,16,.72); }
+    .loading.failed .load-line, .loading.failed .loading-brand { display: none; }
     .loading.done .sky-layer.bg, .loading.done .load-line i, .loading.done .loading-brand img { animation: none; will-change: auto; }
-    .sky-layer { position: absolute; inset: -6%; background-image: linear-gradient(rgba(18,18,16,.22),rgba(18,18,16,.22)),url("hero-villa.webp"); background-size: cover; background-position: center; pointer-events: none; will-change: transform; }
-    .sky-layer.bg { animation: skyDriftSlow 28s linear infinite alternate; opacity: .95; }
+    .sky-layer { position: absolute; inset: -6%; background: linear-gradient(rgba(18,18,16,.12),rgba(18,18,16,.12)); pointer-events: none; }
+    .sky-layer.bg { opacity: .95; }
+    .loading.active .sky-layer.bg { animation: skyDriftSlow 28s linear infinite alternate; will-change: transform; }
     @keyframes skyDriftSlow { from { transform: translate3d(-2%,0,0) scale(1.06); } to { transform: translate3d(2%,-1%,0) scale(1.1); } }
     .loading-inner { position: relative; z-index: 2; text-align: center; }
     @keyframes cloudEmerge { 0% { transform: scale(0.55); opacity: 0; } 100% { transform: scale(1.22); opacity: 1; } }
-    .loading-brand img { display: block; width: 120px; height: 120px; margin: auto; border: 1px solid rgba(240,226,207,.85); border-radius: 50%; object-fit: cover; box-shadow: 0 12px 44px rgba(0,0,0,.22); animation: cloudEmerge 0.9s cubic-bezier(.22,.61,.36,1) forwards; }
+    .loading-brand img { display: block; width: 120px; height: 120px; margin: auto; border: 1px solid rgba(240,226,207,.85); border-radius: 50%; object-fit: cover; box-shadow: 0 12px 44px rgba(0,0,0,.22); }
+    .loading.active .loading-brand img { animation: cloudEmerge 0.9s cubic-bezier(.22,.61,.36,1) forwards; }
     .load-line { width: 160px; height: 1px; margin: 23px auto 13px; background: rgba(255,255,255,.2); overflow: hidden; }
-    .load-line i { display: block; width: 35%; height: 100%; background: var(--bronze); animation: load 1.3s ease-in-out infinite alternate; }
+    .load-line i { display: block; width: 35%; height: 100%; background: var(--bronze); }
+    .loading.active .load-line i { animation: load 1.3s ease-in-out infinite alternate; }
     @keyframes load { to { transform: translateX(190%); } }
     .load-status { color: #aaa396; font-size: .6rem; letter-spacing: .18em; text-transform: uppercase; }
     .site-header { position: fixed; z-index: 12; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px clamp(19px,4.2vw,62px); background: linear-gradient(180deg,rgba(20,18,16,.58),transparent); pointer-events: none; }
@@ -274,7 +283,7 @@
 <body>
   <header class="site-header">
     <a class="brand" href="#journey" aria-label="Half Soul, return to the beginning">
-      <img class="brand-logo" src="half-soul-circle-logo.webp" alt="" width="58" height="58" fetchpriority="high">
+      <img class="brand-logo" src="half-soul-circle-logo.webp?v=cde4c48615a8" alt="" width="58" height="58">
       <span class="brand-copy"><span class="brand-name">HALF SOUL</span><span class="brand-caption">Interior design studio</span></span>
     </a>
     <nav class="site-nav" aria-label="Studio navigation">
@@ -298,12 +307,16 @@
   </header>
 
   <main>
-    <section class="journey" id="journey" aria-label="Interactive 3D Half Soul home walkthrough">
+    <section class="journey" id="journey" aria-label="Half Soul interior design home preview and optional 3D walkthrough">
       <div class="viewport" id="viewport">
-        <canvas id="houseCanvas" tabindex="0" aria-label="Interactive 3D house. Scroll to walk through the home."></canvas>
+        <picture class="hero-preview">
+          <source media="(max-width: 720px)" srcset="hero-villa-mobile.webp?v=d989a47a5078">
+          <img src="hero-villa.webp?v=52f483ecbe7a" alt="" width="1344" height="756" loading="eager" decoding="async" fetchpriority="high">
+        </picture>
+        <canvas id="houseCanvas" tabindex="-1" aria-hidden="true" aria-label="Interactive 3D house. Scroll to walk through the home."></canvas>
         <div class="loading" id="loading">
           <div class="sky-layer bg"></div>
-          <div class="loading-inner"><div class="loading-brand"><img src="half-soul-circle-logo.webp" alt="Half Soul" width="120" height="120" fetchpriority="high"></div><div class="load-line"><i></i></div><div class="load-status" id="loadStatus">Preparing the house</div></div>
+          <div class="loading-inner"><div class="loading-brand"><img src="half-soul-circle-logo.webp?v=cde4c48615a8" alt="Half Soul" width="120" height="120" decoding="async"></div><div class="load-line"><i></i></div><div class="load-status" id="loadStatus" role="status" aria-live="polite">Preparing the house</div></div>
         </div>
         <div class="room-indicator" id="roomIndicator">
           <span class="eyebrow" id="roomEyebrow">01 · The arrival</span><h1 class="serif" id="roomTitle">At the entrance</h1>
@@ -341,7 +354,7 @@
               <button class="enter-button" id="enterHouse" type="button"><span class="enter-icon" aria-hidden="true">↗</span> Enter the home</button>
               <button class="welcome-projects" id="welcomeProjects" type="button">Explore interior projects ↗</button>
             </div>
-            <div class="welcome-scroll-hint"><i aria-hidden="true"></i><span>Or scroll to begin the walkthrough</span></div>
+            <div class="welcome-scroll-hint"><i aria-hidden="true"></i><span>Select Enter the home to load the 3D walkthrough</span></div>
           </div>
           <div class="welcome-caption"><span>Architecture · 01 / 11</span><strong>A home in motion.</strong><small>Explore the Half Soul residence</small></div>
         </div>
@@ -359,9 +372,6 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
     (function () {
@@ -403,23 +413,92 @@
         { x: -1.35, z: -10.8 }, { x: -2.4, z: -10.8 }, { x: -3.2, z: -10.8 }, { x: -4.5, z: -10.7 }, { x: -4.5, z: -11.3 }, { x: -3.2, z: -11.5 }, { x: -2.2, z: -10.8 }, { x: -1.35, z: -10.8 }, { x: 0, z: -10.8 },
         { x: 0, z: -12.2 }, { x: 0, z: -13.8 }, { x: 0, z: -15.7 }, { x: 0, z: -16.3 }
       ];
-      var pathPoints = waypoints.map(function (p) { return new THREE.Vector3(p.x, 1.65, p.z); });
-      var cameraPath = new THREE.CatmullRomCurve3(pathPoints, false, "centripetal");
-      var scene, camera, renderer, raycaster, clock, sky = null, sunLight = null, doorGroups = [], colliders = [], interactables = [], roomLights = [], curtainMeshes = [], artworkGroups = [], ceilingFans = [], dust = null, soundContext = null, soundNodes = [];
+      var pathPoints, cameraPath;
+      var scene, camera, renderer, raycaster, clock, mat, sky = null, sunLight = null, doorGroups = [], colliders = [], interactables = [], roomLights = [], curtainMeshes = [], artworkGroups = [], ceilingFans = [], dust = null, soundContext = null, soundNodes = [];
       var currentProgress = 0, targetProgress = 0, entered = false, freeMode = false, pointerLocked = false, soundOn = false, lastRoom = -1, activeRoomId = roomData[0].id;
       var yaw = 0, pitch = 0, lastPointer = null, selectedObject = null, glowOriginal = null;
       var keyState = Object.create(null), touchMove = Object.create(null), overlayReturnFocus = null, noticeTimer = null, toastTimer = null;
       var clockNow = 0, lastFrameTime = 0, animationFrameId = null, renderQueued = false, lastSceneInteraction = 0;
       var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      var lowEndDevice = !!((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (connection && connection.saveData));
+      var lowEndDevice = !!((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (connection && (connection.saveData || /^(slow-2g|2g)$/.test(connection.effectiveType || ""))));
       var mobileRendering = window.innerWidth <= 720;
       var frameInterval = lowEndDevice ? 1000 / 30 : mobileRendering ? 1000 / 45 : 1000 / 60;
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var experiencePromise = null, sceneInitialized = false, experienceRendered = false;
+      var scriptLoadPromises = Object.create(null);
+      var experienceUrls = {
+        three: "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+        gltf: "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
+        rgbe: "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"
+      };
       var galleryTexturesRequested = false, galleryTexturesStarted = false;
       var sceneBuildComplete = false, modelLoadsRequested = false, modelLoadQueue = [];
       var environmentRequested = false, environmentStarted = false, environmentLoadScheduled = false;
       var roomsToggle = $("#roomsToggle"), roomMenu = $("#roomMenu"), detailCard = $("#detailCard"), overlay = $("#contentOverlay");
       var textureCache = {}, boxGeometryCache = Object.create(null), modelCache = Object.create(null), reportedModelErrors = Object.create(null);
+
+      function warmExperienceConnections() {
+        ["https://cdnjs.cloudflare.com","https://cdn.jsdelivr.net","https://dl.polyhaven.org"].forEach(function(origin){
+          if(document.querySelector('link[rel="preconnect"][href="'+origin+'"]'))return;
+          var link=document.createElement("link");
+          link.rel="preconnect";link.href=origin;link.crossOrigin="anonymous";
+          document.head.appendChild(link);
+        });
+      }
+      function loadScriptOnce(url) {
+        if(scriptLoadPromises[url])return scriptLoadPromises[url];
+        scriptLoadPromises[url]=new Promise(function(resolve,reject){
+          var script=document.createElement("script");
+          script.src=url;script.async=true;
+          script.onload=resolve;
+          script.onerror=function(){
+            script.remove();
+            reject(new Error("Failed to load 3D dependency: "+url));
+          };
+          document.head.appendChild(script);
+        }).catch(function(error){
+          delete scriptLoadPromises[url];
+          throw error;
+        });
+        return scriptLoadPromises[url];
+      }
+      function ensureExperience() {
+        if(sceneInitialized)return Promise.resolve();
+        if(experiencePromise)return experiencePromise;
+        var loading=$("#loading");
+        loading.classList.remove("done","failed");
+        loading.classList.add("active");
+        $("#loadStatus").textContent="Loading the 3D engine";
+        warmExperienceConnections();
+        experiencePromise=loadScriptOnce(experienceUrls.three).then(function(){
+          $("#loadStatus").textContent="Loading walkthrough tools";
+          var loaders=[loadScriptOnce(experienceUrls.gltf)];
+          if(!lowEndDevice)loaders.push(loadScriptOnce(experienceUrls.rgbe));
+          return Promise.all(loaders);
+        }).then(function(){
+          if(!window.THREE||!THREE.GLTFLoader||(!lowEndDevice&&!THREE.RGBELoader))throw new Error("The 3D engine or its loaders are unavailable.");
+          pathPoints=waypoints.map(function(p){return new THREE.Vector3(p.x,1.65,p.z);});
+          cameraPath=new THREE.CatmullRomCurve3(pathPoints,false,"centripetal");
+          $("#loadStatus").textContent="Building the interior";
+          initScene();
+          if(!renderer||!scene)throw new Error("WebGL could not initialize the walkthrough.");
+          sceneInitialized=true;
+        }).catch(function(error){
+          experiencePromise=null;
+          loading.classList.add("failed");
+          $("#loadStatus").textContent="3D unavailable — the home preview is still here";
+          throw error;
+        });
+        return experiencePromise;
+      }
+      function requestExperience(afterReady) {
+        ensureExperience().then(function(){
+          if(afterReady)afterReady();
+        }).catch(function(error){
+          console.error("Could not start the 3D walkthrough.",error);
+          showToast("The 3D walkthrough could not load. The home preview is still available.");
+        });
+      }
 
       function createTexture(kind) {
         if (textureCache[kind]) return textureCache[kind];
@@ -464,33 +543,35 @@
         return tex;
       }
 
-      var mat = {
-        ivory: new THREE.MeshStandardMaterial({ color: 0xe7e0d3, roughness: .87 }),
-        wall: new THREE.MeshStandardMaterial({ color: 0xcfc6b7, roughness: .94 }),
-        plaster: new THREE.MeshStandardMaterial({ color: 0xb9ad9b, roughness: .95 }),
-        darkWall: new THREE.MeshStandardMaterial({ color: 0x5c5144, roughness: .85 }),
-        walnut: new THREE.MeshStandardMaterial({ color: 0x563d2b, map: createTexture("wood"), roughness: .63 }),
-        oak: new THREE.MeshStandardMaterial({ color: 0xb48f62, map: createTexture("wood"), roughness: .67 }),
-        floor: new THREE.MeshStandardMaterial({ color: 0xffffff, map: createTexture("wood"), roughness: .78 }),
-        stone: new THREE.MeshStandardMaterial({ color: 0xffffff, map: createTexture("stone"), roughness: .37 }),
-        fabric: new THREE.MeshStandardMaterial({ color: 0xffffff, map: createTexture("fabric"), roughness: .95 }),
-        linen: new THREE.MeshStandardMaterial({ color: 0xd8d0c3, map: createTexture("fabric"), roughness: .96 }),
-        bronze: new THREE.MeshStandardMaterial({ color: 0x8c704a, metalness: .68, roughness: .35 }),
-        black: new THREE.MeshStandardMaterial({ color: 0x25231f, roughness: .39 }),
-        glass: new THREE.MeshPhysicalMaterial({ color: 0xa6c0bd, roughness: .13, metalness: .05, transparent: true, opacity: .31, transmission: .35 }),
-        leaf: new THREE.MeshStandardMaterial({ color: 0x53674b, roughness: .88 }),
-        rug: new THREE.MeshStandardMaterial({ color: 0x8a7863, roughness: 1 }),
-        white: new THREE.MeshStandardMaterial({ color: 0xf0e9dd, roughness: .42 }),
-        ceramic: new THREE.MeshStandardMaterial({ color: 0xf5f1ea, roughness: .18, metalness: .04 }),
-        champagneGold: new THREE.MeshStandardMaterial({ color: 0xcab082, metalness: .78, roughness: .28 }),
-        steel: new THREE.MeshStandardMaterial({ color: 0xb8bec2, metalness: .85, roughness: .24 }),
-        sage: new THREE.MeshStandardMaterial({ color: 0x7e8f7b, map: createTexture("fabric"), roughness: .9 }),
-        terracotta: new THREE.MeshStandardMaterial({ color: 0xb36a50, roughness: .76 }),
-        navy: new THREE.MeshStandardMaterial({ color: 0x2b3b4e, map: createTexture("fabric"), roughness: .88 }),
-        taupe: new THREE.MeshStandardMaterial({ color: 0x9b8e7e, map: createTexture("fabric"), roughness: .9 }),
-        leather: new THREE.MeshStandardMaterial({ color: 0x6b4730, roughness: .46, metalness: .06 }),
-        charcoal: new THREE.MeshStandardMaterial({ color: 0x38352f, roughness: .52 })
-      };
+      function createMaterials() {
+        mat = {
+          ivory: new THREE.MeshStandardMaterial({ color: 0xe7e0d3, roughness: .87 }),
+          wall: new THREE.MeshStandardMaterial({ color: 0xcfc6b7, roughness: .94 }),
+          plaster: new THREE.MeshStandardMaterial({ color: 0xb9ad9b, roughness: .95 }),
+          darkWall: new THREE.MeshStandardMaterial({ color: 0x5c5144, roughness: .85 }),
+          walnut: new THREE.MeshStandardMaterial({ color: 0x563d2b, map: createTexture("wood"), roughness: .63 }),
+          oak: new THREE.MeshStandardMaterial({ color: 0xb48f62, map: createTexture("wood"), roughness: .67 }),
+          floor: new THREE.MeshStandardMaterial({ color: 0xffffff, map: createTexture("wood"), roughness: .78 }),
+          stone: new THREE.MeshStandardMaterial({ color: 0xffffff, map: createTexture("stone"), roughness: .37 }),
+          fabric: new THREE.MeshStandardMaterial({ color: 0xffffff, map: createTexture("fabric"), roughness: .95 }),
+          linen: new THREE.MeshStandardMaterial({ color: 0xd8d0c3, map: createTexture("fabric"), roughness: .96 }),
+          bronze: new THREE.MeshStandardMaterial({ color: 0x8c704a, metalness: .68, roughness: .35 }),
+          black: new THREE.MeshStandardMaterial({ color: 0x25231f, roughness: .39 }),
+          glass: new THREE.MeshPhysicalMaterial({ color: 0xa6c0bd, roughness: .13, metalness: .05, transparent: true, opacity: .31, transmission: .35 }),
+          leaf: new THREE.MeshStandardMaterial({ color: 0x53674b, roughness: .88 }),
+          rug: new THREE.MeshStandardMaterial({ color: 0x8a7863, roughness: 1 }),
+          white: new THREE.MeshStandardMaterial({ color: 0xf0e9dd, roughness: .42 }),
+          ceramic: new THREE.MeshStandardMaterial({ color: 0xf5f1ea, roughness: .18, metalness: .04 }),
+          champagneGold: new THREE.MeshStandardMaterial({ color: 0xcab082, metalness: .78, roughness: .28 }),
+          steel: new THREE.MeshStandardMaterial({ color: 0xb8bec2, metalness: .85, roughness: .24 }),
+          sage: new THREE.MeshStandardMaterial({ color: 0x7e8f7b, map: createTexture("fabric"), roughness: .9 }),
+          terracotta: new THREE.MeshStandardMaterial({ color: 0xb36a50, roughness: .76 }),
+          navy: new THREE.MeshStandardMaterial({ color: 0x2b3b4e, map: createTexture("fabric"), roughness: .88 }),
+          taupe: new THREE.MeshStandardMaterial({ color: 0x9b8e7e, map: createTexture("fabric"), roughness: .9 }),
+          leather: new THREE.MeshStandardMaterial({ color: 0x6b4730, roughness: .46, metalness: .06 }),
+          charcoal: new THREE.MeshStandardMaterial({ color: 0x38352f, roughness: .52 })
+        };
+      }
 
       function addMesh(geometry, material, x, y, z, parent) {
         var mesh = new THREE.Mesh(geometry, material);
@@ -1080,6 +1161,7 @@
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = .82;
         renderer.physicallyCorrectLights = true;
+        createMaterials();
         raycaster = new THREE.Raycaster();
         clock = new THREE.Clock();
 
@@ -1299,16 +1381,13 @@
         raycaster = new THREE.Raycaster();
         clock = new THREE.Clock();
         createDust();
-        buildRoomMenu();
         setRoomInfo(0);
-        window.addEventListener("resize", resize);
         canvas.addEventListener("pointermove", onPointerMove);
         canvas.addEventListener("pointerdown", onPointerDown);
         canvas.addEventListener("pointerup", function () { lastPointer=null; });
         setupInput();
         $("#loadStatus").textContent="House ready";
         requestRender();
-        requestAnimationFrame(function () { $("#loading").classList.add("done"); });
       }
 
       function createDust() {
@@ -1329,10 +1408,13 @@
           var button=document.createElement("button");
           button.type="button";button.textContent=String(index+1).padStart(2,"0")+"  "+room.name;
           button.addEventListener("click",function(){
-            if(freeMode)toggleFreeMode(false);
-            startTour();
-            scrollToProgress(Math.min(.999,room.point+.012));
             roomMenu.classList.remove("open");roomsToggle.setAttribute("aria-expanded","false");
+            requestExperience(function(){
+              $("#journey").classList.add("tour-active");
+              if(freeMode)toggleFreeMode(false);
+              startTour();
+              scrollToProgress(Math.min(.999,room.point+.012));
+            });
           });
           roomMenu.appendChild(button);
         });
@@ -1367,13 +1449,12 @@
         lastSceneInteraction=Date.now();
         loadFurnitureModels(lastRoom<0?0:lastRoom);
         scheduleEnvironmentLoad();
-        if(!mobileRendering)loadGalleryTextures();
         document.body.classList.add("tour-started");
         $("#welcome").classList.add("dismissed");
         requestRender();
       }
       function scheduleEnvironmentLoad() {
-        if(environmentStarted||environmentLoadScheduled)return;
+        if(lowEndDevice||environmentStarted||environmentLoadScheduled)return;
         environmentLoadScheduled=true;
         function waitForIdle() {
           if(document.visibilityState==="hidden"||Date.now()-lastSceneInteraction<1800) {
@@ -1386,8 +1467,8 @@
         window.setTimeout(waitForIdle,1000);
       }
       function resize() {
-        if(!renderer||!camera)return;
         mobileRendering=window.innerWidth<=720;
+        if(!renderer||!camera)return;
         var width=canvas.clientWidth||window.innerWidth,height=canvas.clientHeight||window.innerHeight;
         camera.aspect=width/height;
         camera.fov=window.innerWidth<700?72:67;
@@ -1450,7 +1531,7 @@
         if(index===lastRoom)return;
         lastRoom=index;
         if(entered)loadFurnitureModels(index);
-        if(mobileRendering&&index>=5)loadGalleryTextures();
+        if(index>=5)loadGalleryTextures();
         var room=roomData[index];
         activeRoomId=room.id;
         $("#roomEyebrow").textContent=room.label;
@@ -1575,6 +1656,13 @@
           dust.points.geometry.attributes.position.needsUpdate=true;
         }
         renderer.render(scene,camera);
+        if(!experienceRendered){
+          experienceRendered=true;
+          canvas.tabIndex=0;
+          canvas.removeAttribute("aria-hidden");
+          $("#viewport").classList.add("experience-ready");
+          $("#loading").classList.add("done");
+        }
         var cameraAnimating=freeMode?hasFreeMovementInput():entered&&(cameraPathAnimating||Math.abs(targetProgress-currentProgress)>.0005);
         if(cameraAnimating||doorsAnimating||lightsAnimating)requestRender();
       }
@@ -1852,17 +1940,19 @@
         }
       }
       function enterHouse() {
-        if(!scene){showToast("The 3D house is still loading. Please wait a moment.");return;}
-        startTour();
-        var introDoor=doorGroups.find(function(d){return d.exterior&&d.z===12;});
-        if(introDoor)introDoor.open=true;
-        scrollToProgress(.002);
-        window.setTimeout(function(){
-          var max= $("#journey").offsetHeight-window.innerHeight;
-          var top=$("#journey").getBoundingClientRect().top+window.scrollY;
-          window.scrollTo({top:top+max*.002,behavior:"smooth"});
-          $("#scrollCue").style.opacity="1";
-        },400);
+        requestExperience(function(){
+          $("#journey").classList.add("tour-active");
+          startTour();
+          var introDoor=doorGroups.find(function(d){return d.exterior&&d.z===12;});
+          if(introDoor)introDoor.open=true;
+          scrollToProgress(.002);
+          window.setTimeout(function(){
+            var max=$("#journey").offsetHeight-window.innerHeight;
+            var top=$("#journey").getBoundingClientRect().top+window.scrollY;
+            window.scrollTo({top:top+max*.002,behavior:"smooth"});
+            $("#scrollCue").style.opacity="1";
+          },400);
+        });
       }
       function resetExperience() {
         if(freeMode)toggleFreeMode(false);
@@ -1870,9 +1960,12 @@
         setRoomInfo(0);
         document.body.classList.remove("tour-started");
         $("#welcome").classList.remove("dismissed");
+        $("#journey").classList.remove("tour-active");
         window.scrollTo({top:0,behavior:"smooth"});
         yaw=0;pitch=0;
+        if(camera){camera.position.copy(cameraPath.getPointAt(0));camera.rotation.set(0,0,0);}
         doorGroups.forEach(function(d){d.open=false;d.group.rotation.y=0;});
+        requestRender();
       }
 
       roomsToggle.addEventListener("click",function(){
@@ -1887,7 +1980,13 @@
       });
       $("#detailProjects").addEventListener("click",function(){openOverlay("projects",null,projectRoomAtCamera());});
       $("#soundToggle").addEventListener("click",function(){setSound(!soundOn);});
-      $("#freeToggle").addEventListener("click",function(){toggleFreeMode(!freeMode);});
+      $("#freeToggle").addEventListener("click",function(){
+        if(scene){toggleFreeMode(!freeMode);return;}
+        requestExperience(function(){
+          $("#journey").classList.add("tour-active");
+          toggleFreeMode(true);
+        });
+      });
       $("#resetExperience").addEventListener("click",resetExperience);
         var fsBtn=$("#fullscreenToggle");
         if(fsBtn){
@@ -1918,7 +2017,6 @@
       var previousScrollY=window.scrollY;
       window.addEventListener("scroll",function(){
         var scrollY=window.scrollY;
-        if(!entered&&scrollY>previousScrollY)startTour();
         previousScrollY=scrollY;
         if(!entered||freeMode)return;
         targetProgress=pageProgress();
@@ -1938,7 +2036,9 @@
         }
       });
 
-      initScene();
+      buildRoomMenu();
+      setRoomInfo(0);
+      window.addEventListener("resize",resize);
     }());
     }, { once: true });
   </script>
