@@ -45,41 +45,46 @@
     .viewport.experience-ready #houseCanvas { opacity: 1; pointer-events: auto; }
     .viewport.experience-ready .hero-preview { opacity: 0; }
     .viewport::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg,rgba(13,13,11,.42),transparent 42%),linear-gradient(0deg,rgba(13,13,11,.42),transparent 39%); }
+    .viewport.daylight-mode::after { background: linear-gradient(90deg,rgba(13,13,11,.24),transparent 42%),linear-gradient(0deg,rgba(13,13,11,.22),transparent 39%); }
+    .hero-preview img { transition: filter .45s ease; }
+    .viewport.daylight-mode .hero-preview img { filter: brightness(1.13) saturate(.96); }
     .loading { position: absolute; z-index: 30; inset: 0; overflow: hidden; display: grid; place-items: center; background: rgba(18,18,16,.3); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility .45s ease; }
     .loading.active { opacity: 1; visibility: visible; }
     .loading.done { opacity: 0; visibility: hidden; }
     .loading.failed { opacity: 1; visibility: visible; background: rgba(18,18,16,.72); }
-    .loading.failed .load-line, .loading.failed .loading-brand { display: none; }
-    .loading.done .sky-layer.bg, .loading.done .load-line i, .loading.done .loading-brand img { animation: none; will-change: auto; }
+    .loading.failed .load-line { display: none; }
+    .loading.done .sky-layer.bg, .loading.done .load-line i { animation: none; will-change: auto; }
     .sky-layer { position: absolute; inset: -6%; background: linear-gradient(rgba(18,18,16,.12),rgba(18,18,16,.12)); pointer-events: none; }
     .sky-layer.bg { opacity: .95; }
     .loading.active .sky-layer.bg { animation: skyDriftSlow 28s linear infinite alternate; will-change: transform; }
     @keyframes skyDriftSlow { from { transform: translate3d(-2%,0,0) scale(1.06); } to { transform: translate3d(2%,-1%,0) scale(1.1); } }
     .loading-inner { position: relative; z-index: 2; text-align: center; }
-    @keyframes cloudEmerge { 0% { transform: scale(0.55); opacity: 0; } 100% { transform: scale(1.22); opacity: 1; } }
-    .loading-brand img { display: block; width: 120px; height: 120px; margin: auto; border: 1px solid rgba(240,226,207,.85); border-radius: 50%; object-fit: cover; box-shadow: 0 12px 44px rgba(0,0,0,.22); }
-    .loading.active .loading-brand img { animation: cloudEmerge 0.9s cubic-bezier(.22,.61,.36,1) forwards; }
-    .load-line { width: 160px; height: 1px; margin: 23px auto 13px; background: rgba(255,255,255,.2); overflow: hidden; }
+    .load-line { width: 160px; height: 1px; margin: 0 auto 13px; background: rgba(255,255,255,.2); overflow: hidden; }
     .load-line i { display: block; width: 35%; height: 100%; background: var(--bronze); }
     .loading.active .load-line i { animation: load 1.3s ease-in-out infinite alternate; }
     @keyframes load { to { transform: translateX(190%); } }
     .load-status { color: #aaa396; font-size: .6rem; letter-spacing: .18em; text-transform: uppercase; }
-    .site-header { position: fixed; z-index: 12; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px clamp(19px,4.2vw,62px); background: linear-gradient(180deg,rgba(20,18,16,.58),transparent); pointer-events: none; }
+    .site-header { position: fixed; z-index: 12; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: clamp(16px,2vw,30px); padding: 20px clamp(24px,5vw,72px); background: linear-gradient(180deg,rgba(20,18,16,.58),transparent); pointer-events: none; }
     .site-header a, .site-header button { pointer-events: auto; }
     .brand { display: inline-flex; align-items: center; gap: 11px; flex: 0 0 auto; }
     .brand-logo { display: block; width: 58px; height: 58px; object-fit: cover; border: 1px solid rgba(240,226,207,.7); border-radius: 50%; background: #d8c3ad; box-shadow: 0 5px 22px rgba(0,0,0,.2); }
     .brand-copy { display: grid; gap: 4px; color: var(--paper); }
     .brand-name { font: 400 .88rem/1 var(--serif); letter-spacing: .12em; }
     .brand-caption { color: rgba(244,239,230,.66); font-size: .48rem; letter-spacing: .17em; text-transform: uppercase; }
-    .site-nav { display: flex; align-items: center; gap: clamp(10px,1.35vw,20px); margin-left: auto; }
-    .site-nav a, .site-nav button { border: 0; padding: 8px 0; background: transparent; color: rgba(240,236,227,.82); cursor: pointer; font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; transition: color .2s; }
+    .site-nav { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; gap: clamp(8px,.95vw,15px); margin: 0; }
+    .site-nav a, .site-nav button { border: 0; padding: 8px 0; background: transparent; color: rgba(240,236,227,.82); cursor: pointer; font-size: .55rem; letter-spacing: .105em; text-transform: uppercase; transition: color .2s; white-space: nowrap; }
     .site-nav a:hover, .site-nav button:hover { color: var(--bronze); }
-    .top-controls { display: flex; align-items: center; gap: 8px; }
+    .nav-toggle { display: none; align-items: center; justify-content: center; min-height: 38px; border: 1px solid rgba(244,239,230,.25); border-radius: 99px; padding: 0 14px; background: rgba(29,27,24,.34); color: rgba(244,239,230,.9); cursor: pointer; font-size: .55rem; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-toggle:hover { border-color: var(--bronze); color: white; }
+    .walkthrough-controls { position: absolute; top: calc(100% + 5px); right: clamp(24px,5vw,72px); display: flex; align-items: center; gap: 6px; opacity: 0; visibility: hidden; transform: translateY(-5px); transition: opacity .25s, transform .25s, visibility .25s; }
+    .tour-started .walkthrough-controls { opacity: 1; visibility: visible; transform: none; }
     .top-button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; border: 1px solid rgba(244,239,230,.24); border-radius: 99px; padding: 0 12px; background: rgba(29,27,24,.42); color: rgba(244,239,230,.88); backdrop-filter: blur(14px); cursor: pointer; font-size: .55rem; letter-spacing: .1em; text-transform: uppercase; transition: .25s; }
-    .top-button:hover, .top-button[aria-pressed="true"] { border-color: var(--bronze); background: rgba(197,170,125,.18); color: white; }
+    .top-button:hover, .top-button[aria-pressed="true"]:not(#daylightToggle) { border-color: var(--bronze); background: rgba(197,170,125,.18); color: white; }
     .top-button.contact-link { border-color: var(--paper); background: var(--paper); color: #25211b; }
     .top-button.contact-link:hover { border-color: #dfc79c; background: #dfc79c; }
-    .room-indicator { position: absolute; z-index: 4; left: clamp(22px,6vw,88px); top: 16vh; max-width: min(580px,64vw); pointer-events: none; text-shadow: 0 3px 26px rgba(0,0,0,.68); opacity: 0; transform: translateY(14px); transition: opacity .65s ease, transform .65s cubic-bezier(.22,.61,.36,1); }
+    .walkthrough-controls .top-button { width: 38px; min-width: 38px; height: 36px; justify-content: center; padding: 0; font-size: 0; }
+    .walkthrough-controls .button-icon { font-size: .83rem; }
+    .room-indicator { position: absolute; z-index: 4; left: clamp(22px,6vw,88px); top: 16vh; max-width: min(580px,64vw); visibility: hidden; pointer-events: none; text-shadow: 0 3px 26px rgba(0,0,0,.68); opacity: 0; transform: translateY(14px); transition: opacity .65s ease, transform .65s cubic-bezier(.22,.61,.36,1); }
     .room-indicator h1 { max-width: 9ch; margin: 12px 0 14px; font: 400 clamp(3.2rem,5.8vw,6.0rem)/.94 var(--serif); letter-spacing: -.025em; }
     .room-indicator > p { max-width: 420px; margin: 0; color: rgba(250,246,238,.94); font-size: .88rem; line-height: 1.72; }
     .room-story { max-width: 440px; margin-top: 20px; padding: 18px 20px 19px; border: 1px solid rgba(244,239,230,.24); border-left: 2px solid var(--bronze); background: rgba(20,18,15,.68); backdrop-filter: blur(13px); text-shadow: none; }
@@ -103,25 +108,30 @@
     .room-menu button.active { color: var(--bronze); }
     .menu-divider { grid-column: 1/-1; margin: 4px 5px 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--bronze); font-size: .55rem; letter-spacing: .16em; text-transform: uppercase; }
     .room-menu button.content-link { color: #eee9df; }
-    .welcome { position: absolute; z-index: 10; inset: 0; display: grid; align-items: end; padding: clamp(96px,14vh,140px) clamp(24px,9vw,140px) 12vh; background: transparent; transition: opacity .8s, visibility .8s; }
-    .welcome::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,rgba(20,18,16,.77),rgba(20,18,16,.43) 40%,rgba(20,18,16,.04) 76%),linear-gradient(0deg,rgba(20,18,16,.64),transparent 62%),linear-gradient(180deg,rgba(20,18,16,.12),transparent 32%); animation: hero-arrive 1.5s ease both; }
+    .welcome { position: absolute; z-index: 10; inset: 0; display: grid; align-items: center; padding: clamp(100px,13vh,132px) clamp(24px,7vw,112px) clamp(112px,14vh,132px); background: transparent; transition: opacity .8s, visibility .8s; }
+    .welcome::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,rgba(20,18,16,.72),rgba(20,18,16,.44) 34%,rgba(20,18,16,.12) 60%,transparent 80%),linear-gradient(0deg,rgba(20,18,16,.48),transparent 58%),linear-gradient(180deg,rgba(20,18,16,.24),transparent 28%); animation: hero-arrive 1.5s ease both; }
     @keyframes hero-arrive { from { opacity: .35; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
     .welcome.dismissed { opacity: 0; visibility: hidden; pointer-events: none; }
-    .welcome-copy { position: relative; z-index: 1; max-width: 720px; animation: welcome-in 1.1s .3s both; }
+    .welcome-copy { position: relative; z-index: 1; width: min(660px,50vw); animation: welcome-in 1.1s .3s both; }
     .welcome-copy h1 { font: 400 clamp(2.8rem,4.6vw,4.8rem)/1.04 var(--serif); letter-spacing: -.02em; text-shadow: 0 4px 28px rgba(0,0,0,.45); }
     .welcome-copy .eyebrow { display: inline-flex; align-items: center; gap: 12px; color: #e4cba9; }
     .welcome-copy .eyebrow::before { content: ""; display: block; width: 30px; height: 1px; background: currentColor; }
-    .welcome-caption { position: absolute; right: clamp(24px,7vw,100px); bottom: 14vh; z-index: 1; max-width: 245px; padding: 13px 0 13px 18px; border-left: 1px solid rgba(228,203,169,.78); color: rgba(248,241,231,.84); }
+    .welcome-caption { position: absolute; right: clamp(24px,7vw,100px); bottom: clamp(112px,14vh,140px); z-index: 1; width: min(278px,23vw); padding: 16px 18px; border: 1px solid rgba(248,241,231,.2); border-left-color: rgba(228,203,169,.78); background: rgba(28,26,23,.34); backdrop-filter: blur(12px); color: rgba(248,241,231,.84); box-shadow: 0 12px 36px rgba(0,0,0,.12); }
     .welcome-caption span { display: block; margin-bottom: 9px; color: #e4cba9; font-size: .53rem; letter-spacing: .17em; text-transform: uppercase; }
-    .welcome-caption strong { display: block; font: 1.32rem/1.18 var(--serif); font-weight: 400; }
-    .welcome-caption small { display: block; margin-top: 11px; color: rgba(248,241,231,.6); font-size: .51rem; letter-spacing: .13em; text-transform: uppercase; }
+    .welcome-caption strong { display: block; font: 1.35rem/1.18 var(--serif); font-weight: 400; }
+    .welcome-caption small { display: block; margin-top: 10px; color: rgba(248,241,231,.7); font-size: .5rem; letter-spacing: .12em; text-transform: uppercase; }
     @keyframes welcome-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-    .welcome-copy h2 { margin: 21px 0 23px; font: 400 clamp(3.5rem,7.1vw,7rem)/.91 var(--serif); letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 5px 35px rgba(0,0,0,.15); }
+    .welcome-copy h2 { max-width: 12.7em; margin: 0 0 20px; font: 400 clamp(2.65rem,3.65vw,3.8rem)/1.08 var(--serif); letter-spacing: -.028em; text-wrap: balance; text-shadow: 0 4px 24px rgba(0,0,0,.3); }
     .welcome-copy h2 em { color: #e4c8a7; font-style: normal; }
-    .welcome-copy p { max-width: 440px; margin: 0 0 25px; color: rgba(248,241,231,.82); font-size: .78rem; line-height: 1.85; }
-    .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
-    .welcome-scroll-hint { display: flex; align-items: center; gap: 10px; margin-top: 20px; color: rgba(248,241,231,.65); font-size: .53rem; letter-spacing: .13em; text-transform: uppercase; }
-    .welcome-scroll-hint i { display: block; width: 23px; height: 1px; background: rgba(228,203,169,.8); }
+    .welcome-copy p { max-width: 430px; margin: 0 0 23px; color: rgba(248,241,231,.9); font-size: .82rem; line-height: 1.72; }
+    .welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 25px; }
+    .welcome-projects { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid rgba(248,241,231,.85); border-radius: 99px; margin: 0; padding: 0 18px; background: rgba(240,236,227,.94); color: #25211b; cursor: pointer; font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; pointer-events: auto; transition: .25s; }
+    .welcome-projects:hover { border-color: #dfc79c; background: #dfc79c; color: #201d18; transform: translateY(-2px); }
+    .welcome-studio { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border: 0; border-bottom: 1px solid rgba(228,203,169,.72); padding: 0 0 2px; background: transparent; color: rgba(248,241,231,.92); cursor: pointer; font-size: .55rem; letter-spacing: .13em; text-transform: uppercase; pointer-events: auto; transition: color .2s,border-color .2s; }
+    .welcome-studio:hover { border-color: white; color: white; }
+    .welcome-scroll-hint { position: absolute; left: clamp(24px,7vw,112px); bottom: 32px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0; color: rgba(248,241,231,.76); font-size: .55rem; letter-spacing: .15em; text-transform: uppercase; transition: opacity .25s,visibility .25s; }
+    .welcome-scroll-hint i { display: block; width: 30px; height: 1px; background: rgba(228,203,169,.9); }
+    .tour-started .welcome-scroll-hint { opacity: 0; visibility: hidden; }
     .enter-button { display: inline-flex; align-items: center; gap: 13px; border: 1px solid var(--paper); border-radius: 99px; padding: 8px 17px 8px 9px; background: var(--paper); cursor: pointer; color: #25211b; font-size: .59rem; letter-spacing: .13em; text-transform: uppercase; transition: .25s; }
     .enter-button:hover { border-color: #dfc79c; background: #dfc79c; transform: translateY(-2px); }
     .enter-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #28241f; color: var(--paper); font-size: .9rem; }
@@ -208,23 +218,30 @@
     .service-checks label { display: flex; align-items: center; gap: 8px; color: #625d54; font-size: .69rem; }
     .service-checks input { width: auto; margin: 0; padding: 0; border: 0; accent-color: #9d8259; }
     .sound-note { position: absolute; z-index: 7; right: clamp(50px,8vw,120px); bottom: 35px; max-width: min(250px,35vw); text-align: right; color: rgba(240,236,227,.56); font-size: .57rem; letter-spacing: .07em; opacity: 0; transition: opacity .45s; pointer-events: none; }
-    .tour-started .room-indicator { opacity: 1; transform: translateY(0); }
+    .tour-started .room-indicator { visibility: visible; opacity: 1; transform: translateY(0); }
     .tour-started .progress-wrap, .tour-started .scroll-cue, .tour-started .sound-note { opacity: 1; }
     .toast { position: fixed; z-index: 40; right: 20px; bottom: 20px; max-width: 350px; padding: 14px 18px; background: var(--paper); color: var(--ink); font-size: .72rem; line-height: 1.6; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .25s; }
     .toast.show { opacity: 1; transform: none; }
-    @media (max-width: 1300px) {
+    @media (max-width: 1000px) {
       .site-nav { display: none; }
+      .site-nav.open { position: absolute; top: calc(100% + 8px); right: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 0; width: min(300px,calc(100vw - 32px)); margin: 0; padding: 9px 15px; border: 1px solid rgba(244,239,230,.2); background: rgba(24,22,19,.94); box-shadow: 0 18px 48px rgba(0,0,0,.26); backdrop-filter: blur(16px); }
+      .site-nav.open a, .site-nav.open button { width: 100%; border-bottom: 1px solid rgba(244,239,230,.1); padding: 12px 4px; text-align: left; }
+      .site-nav.open :last-child { border-bottom: 0; }
+      .nav-toggle { display: inline-flex; }
+      .walkthrough-controls { right: 24px; gap: 4px; }
+    }
+    @media (min-width: 721px) and (max-width: 1000px) {
+      .site-header { gap: 14px; padding-right: 24px; padding-left: 24px; }
+      .top-button.contact-link { width: auto; min-width: 0; padding: 0 13px; font-size: .52rem; }
     }
     @media (max-width: 720px) {
-      .site-header { padding-top: 16px; }
+      .site-header { gap: 10px; padding-top: 14px; }
       .brand-logo { width: 48px; height: 48px; }
       .brand { gap: 8px; }
       .brand-name { font-size: .77rem; }
       .brand-caption { font-size: .42rem; }
-      .site-nav { display: none; }
-      .top-button { min-width: 36px; width: 36px; justify-content: center; padding: 0; font-size: 0; }
-      .top-button .button-icon { font-size: .83rem; }
-      .top-button.contact-link { width: auto; padding: 0 12px; font-size: .52rem; }
+      .nav-toggle { min-height: 36px; padding: 0 12px; }
+      .top-button.contact-link { width: auto; min-width: 0; padding: 0 12px; font-size: .52rem; white-space: nowrap; }
       .room-indicator { top: auto; bottom: calc(74px + env(safe-area-inset-bottom,0px)); left: clamp(14px,4vw,24px); width: min(72vw,310px); max-width: calc(100vw - 48px); }
       .room-indicator h1 { max-width: 11ch; margin: 5px 0 6px; font-size: clamp(1.8rem,7.4vw,2.35rem); }
       .room-indicator > p { max-width: 30ch; font-size: .62rem; line-height: 1.4; }
@@ -234,17 +251,20 @@
       .room-story-link { min-height: 30px; font-size: .5rem; }
       .room-projects { margin-top: 3px; font-size: .5rem; }
       .progress-wrap { right: 19px; height: 145px; }
-      .welcome { padding: 0 23px 13vh; }
+      .welcome { align-items: end; padding: 96px 23px calc(116px + env(safe-area-inset-bottom,0px)); }
       .welcome::before { background-position: center; }
-      .welcome-caption { display: block; top: calc(82px + env(safe-area-inset-top,0px)); right: 16px; bottom: auto; max-width: 128px; padding: 9px 0 9px 10px; }
-      .welcome-caption span { font-size: .47rem; }
-      .welcome-caption strong { font-size: .95rem; }
+      .welcome-caption { top: calc(80px + env(safe-area-inset-top,0px)); right: 16px; bottom: auto; width: min(190px,46vw); padding: 10px 12px; }
+      .welcome-caption span { margin-bottom: 6px; font-size: .47rem; }
+      .welcome-caption strong { font-size: 1rem; }
       .welcome-caption small { margin-top: 7px; font-size: .45rem; }
-      .welcome-copy { max-width: 100%; }
-      .welcome-copy h2 { font-size: clamp(1.9rem,8vw,3rem); }
-      .welcome-copy p { max-width: 290px; font-size: .7rem; }
-      .welcome-actions { align-items: flex-start; flex-direction: column; gap: 5px; }
-      .welcome-scroll-hint { margin-top: 10px; font-size: .46rem; }
+      .welcome-copy { width: 100%; max-width: 520px; }
+      .welcome-copy h2 { max-width: 100%; margin-bottom: 15px; font-size: clamp(1.95rem,7.4vw,2.65rem); line-height: 1.08; }
+      .welcome-copy p { max-width: 37ch; margin-bottom: 17px; font-size: .74rem; }
+      .welcome-actions { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .welcome-projects { min-height: 42px; }
+      .welcome-scroll-hint { left: 23px; bottom: calc(27px + env(safe-area-inset-bottom,0px)); font-size: .47rem; letter-spacing: .12em; }
+      .walkthrough-controls { top: calc(100% + 5px); right: 14px; gap: 3px; }
+      .walkthrough-controls .top-button { width: 33px; min-width: 33px; height: 33px; }
       .scroll-cue { bottom: 24px; }
       .sound-note { display: none; }
       .detail-card { right: 12px; bottom: calc(62px + env(safe-area-inset-bottom,0px)); left: 12px; width: auto; max-width: 330px; margin-inline: auto; padding: 18px 19px; }
@@ -259,19 +279,24 @@
       .service-card { min-height: 145px; }
     }
     @media (max-width: 440px) {
-      .brand-logo { width: 43px; height: 43px; }
-      .brand-copy { display: none; }
-      .top-controls { gap: 5px; }
-      .top-button { min-width: 33px; width: 33px; height: 33px; }
-      .top-button.contact-link { font-size: .47rem; }
+      .brand-logo { width: 38px; height: 38px; }
+      .brand { gap: 7px; }
+      .brand-name { font-size: .69rem; }
+      .brand-caption { display: none; }
+      .site-header { gap: 7px; padding: 12px 14px; }
+      .nav-toggle { min-height: 33px; padding: 0 9px; font-size: .48rem; }
+      .top-button.contact-link { padding: 0 8px; font-size: .46rem; }
       .room-indicator { left: 14px; bottom: calc(72px + env(safe-area-inset-bottom,0px)); width: min(74vw,290px); max-width: calc(100vw - 46px); }
       .room-indicator h1 { font-size: clamp(1.7rem,7.5vw,2.15rem); }
       .room-indicator > p { max-width: 26ch; }
       .room-story { max-width: none; }
       .progress-wrap { top: 45%; right: 14px; height: 112px; }
-      .welcome { padding-right: 17px; padding-left: 18px; padding-bottom: 10vh; }
-      .welcome-caption { right: 14px; max-width: 116px; }
-      .welcome-copy p { max-width: 260px; }
+      .welcome { padding-right: 18px; padding-left: 18px; padding-bottom: calc(112px + env(safe-area-inset-bottom,0px)); }
+      .welcome-caption { right: 14px; width: min(174px,46vw); }
+      .welcome-copy p { max-width: 34ch; }
+      .welcome-scroll-hint { left: 18px; bottom: calc(25px + env(safe-area-inset-bottom,0px)); }
+      .walkthrough-controls { right: 10px; }
+      .walkthrough-controls .top-button { width: 31px; min-width: 31px; height: 31px; }
       .form { grid-template-columns: 1fr; }
       .field.wide { grid-column: auto; }
       .panel-grid { grid-template-columns: 1fr 1fr; }
@@ -293,7 +318,7 @@
       <img class="brand-logo" src="half-soul-circle-logo.webp?v=cde4c48615a8" alt="" width="58" height="58">
       <span class="brand-copy"><span class="brand-name">HALF SOUL</span><span class="brand-caption">Interior design studio</span></span>
     </a>
-    <nav class="site-nav" aria-label="Studio navigation">
+    <nav class="site-nav" id="siteNav" aria-label="Studio navigation">
       <a href="#journey" data-nav-home>Home</a>
       <button type="button" data-nav-explore>Explore home</button>
       <button type="button" data-panel-link="projects">Projects</button>
@@ -303,14 +328,16 @@
       <button type="button" data-panel-link="testimonials">Testimonials</button>
       <button type="button" data-panel-link="contact">Contact</button>
     </nav>
-    <div class="top-controls">
+    <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+    <div class="walkthrough-controls" aria-label="Walkthrough controls">
       <button class="top-button" id="roomsToggle" type="button" aria-expanded="false" aria-controls="roomMenu"><span class="button-icon" aria-hidden="true">⌖</span> Rooms</button>
       <button class="top-button" id="soundToggle" type="button" aria-pressed="false" aria-label="Turn ambient sound on"><span class="button-icon" aria-hidden="true">♫</span> Sound</button>
+      <button class="top-button" id="daylightToggle" type="button" aria-pressed="false" aria-label="Switch to bright daylight lighting"><span class="button-icon" aria-hidden="true">☼</span> Daylight</button>
       <button class="top-button" id="freeToggle" type="button" aria-pressed="false" aria-label="Start free exploration"><span class="button-icon" aria-hidden="true">⌘</span> Free explore</button>
       <button class="top-button" id="resetExperience" type="button" aria-label="Reset walkthrough"><span class="button-icon" aria-hidden="true">↺</span> Reset</button>
-          <button class="top-button" id="fullscreenToggle" type="button" aria-label="Toggle fullscreen"><span class="button-icon" aria-hidden="true">⛶</span> Fullscreen</button>
-      <button class="top-button contact-link" id="contactOpen" type="button">Consultation ↗</button>
+      <button class="top-button" id="fullscreenToggle" type="button" aria-label="Toggle fullscreen"><span class="button-icon" aria-hidden="true">⛶</span> Fullscreen</button>
     </div>
+    <button class="top-button contact-link" id="contactOpen" type="button">Consultation ↗</button>
   </header>
 
   <main>
@@ -323,7 +350,7 @@
         <canvas id="houseCanvas" tabindex="-1" aria-hidden="true" aria-label="Interactive 3D house. Scroll to walk through the home."></canvas>
         <div class="loading" id="loading">
           <div class="sky-layer bg"></div>
-          <div class="loading-inner"><div class="loading-brand"><img src="half-soul-circle-logo.webp?v=cde4c48615a8" alt="Half Soul" width="120" height="120" decoding="async"></div><div class="load-line"><i></i></div><div class="load-status" id="loadStatus" role="status" aria-live="polite">Preparing the house</div></div>
+          <div class="loading-inner"><div class="load-line"><i></i></div><div class="load-status" id="loadStatus" role="status" aria-live="polite">Preparing the house</div></div>
         </div>
         <div class="room-indicator" id="roomIndicator">
           <span class="eyebrow" id="roomEyebrow">01 · The arrival</span><h1 class="serif" id="roomTitle">At the entrance</h1>
@@ -354,16 +381,15 @@
         </div>
         <div class="welcome" id="welcome">
           <div class="welcome-copy">
-            <span class="eyebrow">Half Soul · Interior design</span>
             <h2 class="serif">Spaces that feel like home.<br><em>Designed to stay with you.</em></h2>
             <p>Explore a considered home shaped by feeling, material and everyday rituals. Walk through each interior, then discover the ideas behind it.</p>
             <div class="welcome-actions">
-              <button class="enter-button" id="enterHouse" type="button"><span class="enter-icon" aria-hidden="true">↗</span> Enter the home</button>
               <button class="welcome-projects" id="welcomeProjects" type="button">Explore interior projects ↗</button>
+              <button class="welcome-studio" type="button" data-panel-link="studio">Discover our studio ↗</button>
             </div>
-            <div class="welcome-scroll-hint"><i aria-hidden="true"></i><span>Select Enter the home to load the 3D walkthrough</span></div>
           </div>
           <div class="welcome-caption"><span>Architecture · 01 / 11</span><strong>A home in motion.</strong><small>Explore the Half Soul residence</small></div>
+          <div class="welcome-scroll-hint"><i aria-hidden="true"></i><span>Scroll to begin your walkthrough</span></div>
         </div>
       </div>
     </section>
@@ -410,7 +436,7 @@
         { id:"outdoor", category:"Outdoor living", rooms:["balcony"], title:"A Garden Pause", location:"Illustrative concept · location not specified", style:"Indoor–outdoor living", image:"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=75", image2:"https://images.unsplash.com/photo-1600210492493-0946911123ea?auto=format&fit=crop&w=900&q=75", description:"A small outdoor retreat brings textured planting, natural materials and a softer rhythm to the home." }
       ];
       var waypoints = [
-        { x: 0, z: 31.5 }, { x: 0, z: 26 }, { x: 0, z: 20 }, { x: 0, z: 15 }, { x: 0, z: 12.5 }, { x: 0, z: 10 }, { x: 0, z: 8.5 }, { x: 0, z: 6.7 }, { x: 0, z: 5.8 },
+        { x: 0, z: 20.5 }, { x: 0, z: 18.5 }, { x: 0, z: 16.5 }, { x: 0, z: 14.5 }, { x: 0, z: 12.5 }, { x: 0, z: 10 }, { x: 0, z: 8.5 }, { x: 0, z: 6.7 }, { x: 0, z: 5.8 },
         { x: -1.35, z: 5.8 }, { x: -2.4, z: 6.4 }, { x: -3.2, z: 7.4 }, { x: -3.2, z: 5.2 }, { x: -4.4, z: 4.3 }, { x: -4.5, z: 5.3 }, { x: -3.4, z: 4.8 }, { x: -2.3, z: 5.1 }, { x: -1.35, z: 5.8 }, { x: 0, z: 5.8 },
         { x: 1.35, z: 5.8 }, { x: 2.2, z: 5.2 }, { x: 3.1, z: 4.1 }, { x: 4.4, z: 4 }, { x: 5.1, z: 4 }, { x: 3.8, z: 4.2 }, { x: 2.5, z: 5.1 }, { x: 1.35, z: 5.8 }, { x: 0, z: 5.8 },
         { x: 0, z: 3.2 }, { x: 0, z: .1 }, { x: 1.35, z: .1 }, { x: 2.2, z: .1 }, { x: 3.2, z: .8 }, { x: 3.6, z: 1.8 }, { x: 4.6, z: 1.8 }, { x: 3.2, z: 1.4 }, { x: 2.2, z: .1 }, { x: 1.35, z: .1 }, { x: 0, z: .1 },
@@ -421,8 +447,8 @@
         { x: 0, z: -12.2 }, { x: 0, z: -13.8 }, { x: 0, z: -15.7 }, { x: 0, z: -16.3 }
       ];
       var pathPoints, cameraPath;
-      var scene, camera, renderer, raycaster, clock, mat, sky = null, sunLight = null, doorGroups = [], colliders = [], interactables = [], roomLights = [], curtainMeshes = [], artworkGroups = [], ceilingFans = [], dust = null, soundContext = null, soundNodes = [];
-      var currentProgress = 0, targetProgress = 0, entered = false, freeMode = false, pointerLocked = false, soundOn = false, lastRoom = -1, activeRoomId = roomData[0].id;
+      var scene, camera, renderer, raycaster, clock, mat, sky = null, sunLight = null, hemisphereLight = null, fillLight = null, doorGroups = [], colliders = [], interactables = [], roomLights = [], curtainMeshes = [], artworkGroups = [], ceilingFans = [], dust = null, soundContext = null, soundNodes = [];
+      var currentProgress = 0, targetProgress = 0, entered = false, freeMode = false, pointerLocked = false, soundOn = false, daylightMode = false, tourStartRequested = false, lastRoom = -1, activeRoomId = roomData[0].id;
       var yaw = 0, pitch = 0, lastPointer = null, selectedObject = null, glowOriginal = null;
       var keyState = Object.create(null), touchMove = Object.create(null), overlayReturnFocus = null, noticeTimer = null, toastTimer = null;
       var clockNow = 0, lastFrameTime = 0, animationFrameId = null, renderQueued = false, lastSceneInteraction = 0;
@@ -576,7 +602,9 @@
           navy: new THREE.MeshStandardMaterial({ color: 0x2b3b4e, map: createTexture("fabric"), roughness: .88 }),
           taupe: new THREE.MeshStandardMaterial({ color: 0x9b8e7e, map: createTexture("fabric"), roughness: .9 }),
           leather: new THREE.MeshStandardMaterial({ color: 0x6b4730, roughness: .46, metalness: .06 }),
-          charcoal: new THREE.MeshStandardMaterial({ color: 0x38352f, roughness: .52 })
+          charcoal: new THREE.MeshStandardMaterial({ color: 0x38352f, roughness: .52 }),
+          doorTrim: new THREE.MeshStandardMaterial({ color: 0x765639, map: createTexture("wood"), roughness: .54 }),
+          doorInset: new THREE.MeshStandardMaterial({ color: 0x3e2d22, roughness: .72 })
         };
       }
 
@@ -737,26 +765,67 @@
         });
         if (cursor < z2) addWallZ(x, cursor, z2, [], mat.wall);
       }
-      function addDoor(x, z, width, rotation, isExterior, sideWall) {
+      function addDoor(x, z, width, rotation, isExterior, sideWall, wallMaterial) {
+        var doorHeight=2.75,frameMaterial=mat.doorTrim;
         var pivot = new THREE.Group();
         pivot.position.set(sideWall ? x : x - width/2, 0, sideWall ? z - width/2 : z);
         pivot.rotation.y = rotation || 0;
         scene.add(pivot);
         var panel = sideWall
-          ? addMesh(getBoxGeometry(.12, 2.75, width), mat.walnut, 0, 1.375, width/2, pivot)
-          : addMesh(getBoxGeometry(width, 2.75, .12), mat.walnut, width/2, 1.375, 0, pivot);
+          ? addMesh(getBoxGeometry(.12, doorHeight, width), mat.walnut, 0, doorHeight/2, width/2, pivot)
+          : addMesh(getBoxGeometry(width, doorHeight, .12), mat.walnut, width/2, doorHeight/2, 0, pivot);
         panel.userData.door = true;
+        var panelRows=[[.55,.58],[1.38,.64],[2.2,.7]];
+        [-1,1].forEach(function(face){
+          if(sideWall){
+            panelRows.forEach(function(row){
+              addMesh(getBoxGeometry(.012,row[1],width-.23),mat.doorInset,face*.066,row[0],width/2,pivot);
+            });
+            [.16,.96,1.8,2.6].forEach(function(y){
+              addMesh(getBoxGeometry(.025,.055,width-.16),frameMaterial,face*.081,y,width/2,pivot);
+            });
+            [.1,width-.1].forEach(function(zPosition){
+              addMesh(getBoxGeometry(.025,2.52,.055),frameMaterial,face*.081,doorHeight/2,zPosition,pivot);
+            });
+            [.4,1.375,2.35].forEach(function(y){
+              addMesh(getBoxGeometry(.028,.14,.075),mat.steel,face*.082,y,.075,pivot);
+            });
+            var handleZ=width*.78;
+            addMesh(getBoxGeometry(.025,.17,.09),mat.steel,face*.082,1.35,handleZ,pivot);
+            addMesh(getBoxGeometry(.065,.04,.045),mat.steel,face*.12,1.35,handleZ,pivot);
+            addMesh(getBoxGeometry(.04,.028,.14),mat.steel,face*.15,1.35,handleZ-.045,pivot);
+          }else{
+            panelRows.forEach(function(row){
+              addMesh(getBoxGeometry(width-.23,row[1],.012),mat.doorInset,width/2,row[0],face*.066,pivot);
+            });
+            [.16,.96,1.8,2.6].forEach(function(y){
+              addMesh(getBoxGeometry(width-.16,.055,.025),frameMaterial,width/2,y,face*.081,pivot);
+            });
+            [.1,width-.1].forEach(function(xPosition){
+              addMesh(getBoxGeometry(.055,2.52,.025),frameMaterial,xPosition,doorHeight/2,face*.081,pivot);
+            });
+            [.4,1.375,2.35].forEach(function(y){
+              addMesh(getBoxGeometry(.075,.14,.028),mat.steel,.075,y,face*.082,pivot);
+            });
+            var handleX=width*.78;
+            addMesh(getBoxGeometry(.09,.17,.025),mat.steel,handleX,1.35,face*.082,pivot);
+            addMesh(getBoxGeometry(.045,.04,.065),mat.steel,handleX,1.35,face*.12,pivot);
+            addMesh(getBoxGeometry(.14,.028,.04),mat.steel,handleX-.045,1.35,face*.15,pivot);
+          }
+        });
         if (sideWall) {
-          box(x, 1.375, z-width/2-.08, .22, 2.75, .12, mat.darkWall);
-          box(x, 1.375, z+width/2+.08, .22, 2.75, .12, mat.darkWall);
-          box(x, 2.84, z, .24, .12, width+.25, mat.walnut);
+          box(x, doorHeight/2, z-width/2-.07, .22, doorHeight, .14, frameMaterial);
+          box(x, doorHeight/2, z+width/2+.07, .22, doorHeight, .14, frameMaterial);
+          box(x, 2.84, z, .24, .12, width+.28, frameMaterial);
+          box(x, 3.025, z, .18, .25, width+.28, wallMaterial||mat.wall);
+          box(x, -.005, z, .22, .04, width+.28, mat.stone);
         } else {
-          box(x - width/2 + .16, 1.375, z, .1, 2.75, .13, mat.darkWall);
-          box(x + width/2 - .16, 1.375, z, .1, 2.75, .13, mat.darkWall);
-          box(x, 2.84, z, width+.24, .12, .25, mat.walnut);
+          box(x-width/2-.07, doorHeight/2, z, .14, doorHeight, .22, frameMaterial);
+          box(x+width/2+.07, doorHeight/2, z, .14, doorHeight, .22, frameMaterial);
+          box(x, 2.84, z, width+.28, .12, .24, frameMaterial);
+          box(x, 3.025, z, width+.28, .25, .18, wallMaterial||mat.wall);
+          box(x, -.005, z, width+.28, .04, .22, mat.stone);
         }
-        var handle = cylinder(sideWall ? x-.09 : x+width*.28, 1.35, sideWall ? z+width*.28 : z-.085, .035, .035, .08, mat.bronze, 12);
-        if (sideWall) handle.rotation.x = Math.PI/2;
         var door = { group: pivot, panel: panel, open: false, exterior: !!isExterior, x: x, z: z, baseRotation: rotation || 0 };
         doorGroups.push(door);
         if (!isExterior) door.auto = true;
@@ -893,6 +962,34 @@
           console.error("Could not load the CC0 Poly Haven outdoor environment.",error);
           showToast("The outdoor lighting reference could not load; interior lighting remains active.");
         });
+      }
+      function applyLightingMode() {
+        $("#viewport").classList.toggle("daylight-mode",daylightMode);
+        if(!renderer)return;
+        renderer.toneMappingExposure=daylightMode?1.18:.92;
+        if(hemisphereLight){
+          hemisphereLight.color.setHex(daylightMode?0xf3f8ff:0xefe9dc);
+          hemisphereLight.groundColor.setHex(daylightMode?0x777b7b:0x5a4f40);
+          hemisphereLight.intensity=daylightMode?1.25:.95;
+        }
+        if(sunLight){
+          sunLight.color.setHex(daylightMode?0xf1f6ff:0xffb86b);
+          sunLight.intensity=daylightMode?2.2:1.5;
+        }
+        if(fillLight){
+          fillLight.color.setHex(daylightMode?0xe5efff:0xd6e2e6);
+          fillLight.intensity=daylightMode ? 0.78 : 0.4;
+        }
+        if(scene&&scene.fog)scene.fog.color.setHex(daylightMode?0xd2dce5:0xb8c2c5);
+        requestRender();
+      }
+      function setDaylightMode(on) {
+        daylightMode=on;
+        var button=$("#daylightToggle");
+        button.setAttribute("aria-pressed",String(on));
+        button.setAttribute("aria-label",on?"Switch to warm evening lighting":"Switch to bright daylight lighting");
+        button.innerHTML='<span class="button-icon" aria-hidden="true">'+(on?"◐":"☼")+'</span> '+(on?"Warm light":"Daylight");
+        applyLightingMode();
       }
 
       function buildSofa(x,z,rotation) {
@@ -1150,7 +1247,7 @@
         sky=new THREE.Mesh(new THREE.SphereGeometry(85,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false}));
         sky.renderOrder=-10;scene.add(sky);
         camera = new THREE.PerspectiveCamera(70, (canvas.clientWidth||window.innerWidth)/(canvas.clientHeight||window.innerHeight), .08, 150);
-        camera.position.set(0,1.65,31.5);
+        camera.position.copy(cameraPath.getPointAt(0));
         camera.rotation.order = "YXZ";
         camera.rotation.set(0,0,0);
         try {
@@ -1172,12 +1269,13 @@
         raycaster = new THREE.Raycaster();
         clock = new THREE.Clock();
 
-        var hemi = new THREE.HemisphereLight(0xefe9dc,0x5a4f40,.82); scene.add(hemi);
+        hemisphereLight = new THREE.HemisphereLight(0xefe9dc,0x5a4f40,.95); scene.add(hemisphereLight);
         sunLight = new THREE.DirectionalLight(0xffb86b,1.35);
         sunLight.position.set(-14,7.5,16); sunLight.castShadow = !mobileRendering;
         sunLight.shadow.mapSize.set(1024,1024); sunLight.shadow.camera.left=-22; sunLight.shadow.camera.right=22; sunLight.shadow.camera.top=20; sunLight.shadow.camera.bottom=-24; sunLight.shadow.bias=-.0002;
         scene.add(sunLight);
-        var fill = new THREE.DirectionalLight(0xd6e2e6,.32); fill.position.set(9,8,-12); scene.add(fill);
+        fillLight = new THREE.DirectionalLight(0xd6e2e6,.4); fillLight.position.set(9,8,-12); scene.add(fillLight);
+        applyLightingMode();
 
         var outside = new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x50594a,roughness:1}));
         outside.rotation.x=-Math.PI/2; outside.position.y=-.23; scene.add(outside); outside.receiveShadow=true;
@@ -1189,11 +1287,11 @@
         addRug(4.6,-5.7,3.8,3.6,0x857663);
         addRug(-5.1,-5.7,4.2,3.5,0x8b7b68);
 
-        addWallX(12,-9,9,[[-7.35,-4.1],[-1.28,1.28],[4.1,7.35]],mat.darkWall);
-        addWallX(-13,-9,9,[[-1.15,1.15]],mat.wall);
+        addWallX(12,-9,9,[[-7.35,-4.1],[-1.38,1.38],[4.1,7.35]],mat.darkWall);
+        addWallX(-13,-9,9,[[-1.28,1.28]],mat.wall);
         addSideWallWithWindow(-9,-12.9,11.9,[{center:6.4,width:2.9},{center:-5.7,width:2.9}],null,[]);
         addSideWallWithWindow(9,-12.9,11.9,[{center:6.4,width:2.8},{center:-1.0,width:2.8},{center:-5.7,width:2.8},{center:-10.7,width:2.6}],null,[]);
-        addDoor(0,12,2.45,0,true);
+        addDoor(0,12,2.45,0,true,false,mat.darkWall);
         // Contemporary villa frontage with inset glazing, limestone piers and warm timber fins.
         var facadeStone=new THREE.MeshStandardMaterial({color:0xc5b9a6,roughness:.84});
         var facadeGlass=new THREE.MeshPhysicalMaterial({color:0x9fb3b1,roughness:.2,metalness:.08,transparent:true,opacity:.72,reflectivity:.55});
@@ -1220,16 +1318,16 @@
         box(8.55,1.58,12.14,.22,2.98,.28,facadeStone);
         box(0,3.16,12.14,18.2,.18,.34,mat.ivory);
         box(0,.13,12.08,18.1,.24,.42,facadeStone);
-        addDoor(0,-13,2.25,Math.PI,true);
+        addDoor(0,-13,2.25,Math.PI,true,false,mat.wall);
 
-        addWallZ(-1.35,-12.9,10.9,[[-12,-9.75],[-7,-4.4],[4.4,7.2]],mat.wall);
-        addWallZ(1.35,-12.9,10.9,[[-12,-9.7],[-7,-4.4],[-1.2,1.4],[4.4,7.2]],mat.wall);
+        addWallZ(-1.35,-12.9,10.9,[[-11.4,-10.2],[-6.3,-5.1],[5.2,6.4]],mat.wall);
+        addWallZ(1.35,-12.9,10.9,[[-11.4,-10.2],[-6.3,-5.1],[-.5,.7],[5.2,6.4]],mat.wall);
         addWallX(3,-8.85,-1.35,[],mat.wall);
-        addWallX(3,1.35,8.85,[[4.05,6.25]],mat.wall);
+        addWallX(3,1.35,8.85,[[4.475,5.725]],mat.wall);
         addWallX(-3,-8.85,-1.35,[],mat.wall);
-        addWallX(-3,1.35,8.85,[[4.05,6.25]],mat.wall);
-        addWallX(-8,-8.85,-1.35,[[-5.65,-3.65]],mat.wall);
-        addWallX(-8,1.35,8.85,[[3.65,5.65]],mat.wall);
+        addWallX(-3,1.35,8.85,[[4.475,5.725]],mat.wall);
+        addWallX(-8,-8.85,-1.35,[[-5.3,-4.0]],mat.wall);
+        addWallX(-8,1.35,8.85,[[4.0,5.3]],mat.wall);
         addDoor(-1.35,5.8,.9,0,false,true);
         addDoor(1.35,5.8,.9,0,false,true);
         addDoor(1.35,.1,.9,0,false,true);
@@ -1383,7 +1481,7 @@
         sceneBuildComplete=true;
         if(modelLoadsRequested)loadFurnitureModels();
         if(environmentRequested)loadEnvironment();
-        if(galleryTexturesRequested)loadGalleryTextures();
+        loadGalleryTextures();
 
         raycaster = new THREE.Raycaster();
         clock = new THREE.Clock();
@@ -1539,7 +1637,6 @@
         if(index===lastRoom)return;
         lastRoom=index;
         if(entered)loadFurnitureModels(index);
-        if(index>=5)loadGalleryTextures();
         var room=roomData[index];
         activeRoomId=room.id;
         $("#roomEyebrow").textContent=room.label;
@@ -1953,10 +2050,7 @@
       }
       function enterHouse() {
         requestExperience(function(){
-          $("#journey").classList.add("tour-active");
-          startTour();
-          var introDoor=doorGroups.find(function(d){return d.exterior&&d.z===12;});
-          if(introDoor)introDoor.open=true;
+          beginWalkthrough();
           scrollToProgress(.002);
           window.setTimeout(function(){
             var max=$("#journey").offsetHeight-window.innerHeight;
@@ -1966,13 +2060,33 @@
           },400);
         });
       }
+      function beginWalkthrough() {
+        $("#journey").classList.add("tour-active");
+        startTour();
+        var introDoor=doorGroups.find(function(d){return d.exterior&&d.z===12;});
+        if(introDoor)introDoor.open=true;
+      }
+      function startWalkthroughFromScroll() {
+        if(tourStartRequested||entered||overlay.classList.contains("open"))return;
+        tourStartRequested=true;
+        ensureExperience().then(function(){
+          if(!tourStartRequested)return;
+          beginWalkthrough();
+          targetProgress=pageProgress();
+          requestRender();
+        }).catch(function(error){
+          tourStartRequested=false;
+          console.error("Could not start the walkthrough from scrolling.",error);
+          $("#loading").classList.remove("active","failed");
+          showToast("The 3D walkthrough could not load. The home preview is still available.");
+        });
+      }
       function resetExperience() {
         if(freeMode)toggleFreeMode(false);
-        closeDetail();closeOverlay();entered=false;lastRoom=-1;currentProgress=0;targetProgress=0;
+        closeDetail();closeOverlay();entered=false;tourStartRequested=false;lastRoom=-1;currentProgress=0;targetProgress=0;
         setRoomInfo(0);
         document.body.classList.remove("tour-started");
         $("#welcome").classList.remove("dismissed");
-        $("#journey").classList.remove("tour-active");
         window.scrollTo({top:0,behavior:"smooth"});
         yaw=0;pitch=0;
         if(camera){camera.position.copy(cameraPath.getPointAt(0));camera.rotation.set(0,0,0);}
@@ -1980,10 +2094,28 @@
         requestRender();
       }
 
+      var siteNav=$("#siteNav"),navToggle=$("#navToggle");
+      function closeSiteNav() {
+        siteNav.classList.remove("open");
+        navToggle.setAttribute("aria-expanded","false");
+      }
+      navToggle.addEventListener("click",function(){
+        var isOpen=siteNav.classList.toggle("open");
+        navToggle.setAttribute("aria-expanded",String(isOpen));
+      });
+      siteNav.addEventListener("click",function(event){
+        if(event.target.closest("a,button"))closeSiteNav();
+      });
+      document.addEventListener("click",function(event){
+        if(!siteNav.contains(event.target)&&event.target!==navToggle)closeSiteNav();
+      });
+      document.addEventListener("keydown",function(event){
+        if(event.key==="Escape"&&siteNav.classList.contains("open"))closeSiteNav();
+      });
+
       roomsToggle.addEventListener("click",function(){
         var isOpen=roomMenu.classList.toggle("open");roomsToggle.setAttribute("aria-expanded",String(isOpen));
       });
-      $("#enterHouse").addEventListener("click",enterHouse);
       $("#welcomeProjects").addEventListener("click",function(){openOverlay("projects");});
       $("#roomProjects").addEventListener("click",function(){openOverlay("projects",null,projectRoomAtCamera());});
       $("#roomStoryLink").addEventListener("click",function(){
@@ -1992,6 +2124,7 @@
       });
       $("#detailProjects").addEventListener("click",function(){openOverlay("projects",null,projectRoomAtCamera());});
       $("#soundToggle").addEventListener("click",function(){setSound(!soundOn);});
+      $("#daylightToggle").addEventListener("click",function(){setDaylightMode(!daylightMode);});
       $("#freeToggle").addEventListener("click",function(){
         if(scene){toggleFreeMode(!freeMode);return;}
         requestExperience(function(){
@@ -2026,10 +2159,12 @@
           if(roomMenu.classList.contains("open")){roomMenu.classList.remove("open");roomsToggle.setAttribute("aria-expanded","false");}
         }
       });
-      var previousScrollY=window.scrollY;
       window.addEventListener("scroll",function(){
         var scrollY=window.scrollY;
-        previousScrollY=scrollY;
+        if(!entered&&!freeMode){
+          if(scrollY>0)startWalkthroughFromScroll();
+          return;
+        }
         if(!entered||freeMode)return;
         targetProgress=pageProgress();
         lastSceneInteraction=Date.now();
@@ -2048,9 +2183,18 @@
         }
       });
 
+      setDaylightMode(daylightMode);
+      $("#journey").classList.add("tour-active");
       buildRoomMenu();
       setRoomInfo(0);
       window.addEventListener("resize",resize);
+      if(window.innerWidth>720){
+        ensureExperience().catch(function(error){
+          console.error("Could not prepare the desktop entrance scene.",error);
+          $("#loading").classList.remove("active","failed");
+          showToast("The 3D entrance scene could not load; showing the home preview instead.");
+        });
+      }
     }());
     }, { once: true });
   </script>
