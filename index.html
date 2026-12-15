@@ -44,6 +44,7 @@
     .viewport::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg,rgba(13,13,11,.42),transparent 42%),linear-gradient(0deg,rgba(13,13,11,.42),transparent 39%); }
     .loading { position: absolute; z-index: 30; inset: 0; overflow: hidden; display: grid; place-items: center; background: #1e5788; transition: opacity .45s ease, visibility .45s ease; }
     .loading.done { opacity: 0; visibility: hidden; }
+    .loading.done .sky-layer.bg, .loading.done .load-line i, .loading.done .loading-brand img { animation: none; will-change: auto; }
     .sky-layer { position: absolute; inset: -6%; background-image: linear-gradient(rgba(18,18,16,.22),rgba(18,18,16,.22)),url("hero-villa.webp"); background-size: cover; background-position: center; pointer-events: none; will-change: transform; }
     .sky-layer.bg { animation: skyDriftSlow 28s linear infinite alternate; opacity: .95; }
     @keyframes skyDriftSlow { from { transform: translate3d(-2%,0,0) scale(1.06); } to { transform: translate3d(2%,-1%,0) scale(1.1); } }
@@ -408,15 +409,17 @@
       var currentProgress = 0, targetProgress = 0, entered = false, freeMode = false, pointerLocked = false, soundOn = false, lastRoom = -1, activeRoomId = roomData[0].id;
       var yaw = 0, pitch = 0, lastPointer = null, selectedObject = null, glowOriginal = null;
       var keyState = Object.create(null), touchMove = Object.create(null), overlayReturnFocus = null, noticeTimer = null, toastTimer = null;
-      var clockNow = 0, lastFrameTime = 0, animationFrameId = null;
+      var clockNow = 0, lastFrameTime = 0, animationFrameId = null, renderQueued = false, lastSceneInteraction = 0;
+      var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      var lowEndDevice = !!((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (connection && connection.saveData));
       var mobileRendering = window.innerWidth <= 720;
-      var frameInterval = mobileRendering ? 1000 / 40 : 1000 / 45;
+      var frameInterval = lowEndDevice ? 1000 / 30 : mobileRendering ? 1000 / 45 : 1000 / 60;
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       var galleryTexturesRequested = false, galleryTexturesStarted = false;
-      var sceneBuildComplete = false, modelLoadsRequested = false, modelLoadsStarted = false, modelLoadQueue = [];
-      var environmentRequested = false, environmentStarted = false;
+      var sceneBuildComplete = false, modelLoadsRequested = false, modelLoadQueue = [];
+      var environmentRequested = false, environmentStarted = false, environmentLoadScheduled = false;
       var roomsToggle = $("#roomsToggle"), roomMenu = $("#roomMenu"), detailCard = $("#detailCard"), overlay = $("#contentOverlay");
-      var textureCache = {}, modelCache = Object.create(null), reportedModelErrors = Object.create(null);
+      var textureCache = {}, boxGeometryCache = Object.create(null), modelCache = Object.create(null), reportedModelErrors = Object.create(null);
 
       function createTexture(kind) {
         if (textureCache[kind]) return textureCache[kind];
@@ -456,7 +459,7 @@
         var tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.encoding = THREE.sRGBEncoding;
-        tex.anisotropy = 8;
+        tex.anisotropy = mobileRendering && lowEndDevice ? 2 : 8;
         textureCache[kind] = tex;
         return tex;
       }
@@ -497,14 +500,69 @@
         (parent || scene).add(mesh);
         return mesh;
       }
+      function getBoxGeometry(sx, sy, sz) {
+        var key = sx + "|" + sy + "|" + sz;
+        if (!boxGeometryCache[key]) {
+          var geometry = new THREE.BoxGeometry(sx, sy, sz);
+          // A single-material box needs one draw group, not BoxGeometry's six face groups.
+          geometry.clearGroups();
+          boxGeometryCache[key] = geometry;
+        }
+        return boxGeometryCache[key];
+      }
       function box(x, y, z, sx, sy, sz, material, options) {
         options = options || {};
-        var mesh = addMesh(new THREE.BoxGeometry(sx, sy, sz), material, x, y, z);
+        var mesh = addMesh(getBoxGeometry(1, 1, 1), material, x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        mesh.userData.batchStaticBox = true;
         if (options.name) mesh.name = options.name;
         if (options.info) mesh.userData.info = options.info;
         if (options.collider) colliders.push({ x: x, z: z, hx: sx / 2, hz: sz / 2 });
         if (options.noShadow) mesh.castShadow = false;
         return mesh;
+      }
+      function mergeStaticSceneMeshes() {
+        var batches=Object.create(null),meshes=[];
+        scene.updateMatrixWorld(true);
+        scene.children.forEach(function(mesh){
+          var material=mesh.material,attributes=mesh.geometry&&mesh.geometry.attributes;
+          if(!mesh.isMesh||mesh.parent!==scene||mesh===sky||mesh.userData.info||mesh.userData.curtainBase||interactables.indexOf(mesh)!==-1||!material||Array.isArray(material)||material.transparent||material.opacity<1||!attributes||Object.keys(attributes).length!==3||!attributes.position||!attributes.normal||!attributes.uv)return;
+          if(attributes.position.itemSize!==3||attributes.normal.itemSize!==3||attributes.uv.itemSize!==2)return;
+          var key=material.uuid+"|"+mesh.castShadow+"|"+mesh.receiveShadow+"|"+mesh.renderOrder;
+          if(!batches[key])batches[key]={material:material,castShadow:mesh.castShadow,receiveShadow:mesh.receiveShadow,renderOrder:mesh.renderOrder,meshes:[]};
+          batches[key].meshes.push(mesh);
+          meshes.push(mesh);
+        });
+        Object.keys(batches).forEach(function(key){
+          var batch=batches[key],positions=[],normals=[],uvs=[],indices=[],offset=0;
+          var position=new THREE.Vector3(),normal=new THREE.Vector3();
+          batch.meshes.forEach(function(mesh){
+            var geometry=mesh.geometry,positionAttribute=geometry.attributes.position,normalAttribute=geometry.attributes.normal,uvAttribute=geometry.attributes.uv,index=geometry.index;
+            var normalMatrix=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+            for(var i=0;i<positionAttribute.count;i++){
+              position.fromBufferAttribute(positionAttribute,i).applyMatrix4(mesh.matrixWorld);
+              normal.fromBufferAttribute(normalAttribute,i).applyMatrix3(normalMatrix).normalize();
+              positions.push(position.x,position.y,position.z);
+              normals.push(normal.x,normal.y,normal.z);
+              uvs.push(uvAttribute.getX(i),uvAttribute.getY(i));
+            }
+            if(index)for(var j=0;j<index.count;j++)indices.push(index.getX(j)+offset);
+            else for(var j=0;j<positionAttribute.count;j++)indices.push(j+offset);
+            offset+=positionAttribute.count;
+          });
+          var mergedGeometry=new THREE.BufferGeometry();
+          mergedGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+          mergedGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
+          mergedGeometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+          mergedGeometry.setIndex(offset>65535?new THREE.Uint32BufferAttribute(indices,1):new THREE.Uint16BufferAttribute(indices,1));
+          mergedGeometry.computeBoundingSphere();
+          var mergedMesh=new THREE.Mesh(mergedGeometry,batch.material);
+          mergedMesh.castShadow=batch.castShadow;
+          mergedMesh.receiveShadow=batch.receiveShadow;
+          mergedMesh.renderOrder=batch.renderOrder;
+          scene.add(mergedMesh);
+        });
+        meshes.forEach(function(mesh){scene.remove(mesh);});
       }
       function roundedShape(width,height,radius) {
         var r=Math.min(radius,width/2,height/2),shape=new THREE.Shape();
@@ -597,8 +655,8 @@
         pivot.rotation.y = rotation || 0;
         scene.add(pivot);
         var panel = sideWall
-          ? addMesh(new THREE.BoxGeometry(.12, 2.75, width), mat.walnut, 0, 1.375, width/2, pivot)
-          : addMesh(new THREE.BoxGeometry(width, 2.75, .12), mat.walnut, width/2, 1.375, 0, pivot);
+          ? addMesh(getBoxGeometry(.12, 2.75, width), mat.walnut, 0, 1.375, width/2, pivot)
+          : addMesh(getBoxGeometry(width, 2.75, .12), mat.walnut, width/2, 1.375, 0, pivot);
         panel.userData.door = true;
         if (sideWall) {
           box(x, 1.375, z-width/2-.08, .22, 2.75, .12, mat.darkWall);
@@ -623,7 +681,7 @@
       }
       function addRug(x, z, width, depth, color) {
         var rugMaterial = new THREE.MeshStandardMaterial({ color: color || 0x8d7a64, roughness: 1, side: THREE.DoubleSide });
-        var rug = addMesh(new THREE.BoxGeometry(width, .045, depth), rugMaterial, x, .025, z);
+        var rug = addMesh(getBoxGeometry(width, .045, depth), rugMaterial, x, .025, z);
         return rug;
       }
       function addInfo(mesh, info) { mesh.userData.info = info; interactables.push(mesh); return mesh; }
@@ -632,7 +690,7 @@
       }
       function addPlant(x, z, scale) {
         var size=scale||1;
-        loadPolyhavenInstances("potted_plant_01",[{x:x,z:z,width:1.05*size,info:info("Living detail","Potted indoor plant","A naturally detailed foliage model adds a softer, living layer to the room.","Poly Haven · Potted Plant 01 · CC0 model / PBR textures"),collider:{hx:.3*size,hz:.3*size}}]);
+        loadPolyhavenInstances("potted_plant_01",[{x:x,z:z,width:1.05*size,room:assetRoomAtPosition(x,z),info:info("Living detail","Potted indoor plant","A naturally detailed foliage model adds a softer, living layer to the room.","Poly Haven · Potted Plant 01 · CC0 model / PBR textures"),collider:{hx:.3*size,hz:.3*size}}]);
       }
       function addLamp(x, z, height, color) {
         var metal = new THREE.MeshStandardMaterial({ color: 0x7d6546, metalness: .6, roughness: .33 });
@@ -653,6 +711,13 @@
         if (z < -3 && x > 1.2) return "guest";
         return "corridor";
       }
+      function assetRoomAtPosition(x,z) {
+        if(z>11.2)return "entrance";
+        if(z>8.6&&Math.abs(x)<1.5)return "foyer";
+        if(z<-13.1)return "balcony";
+        var roomId=roomFromPosition(x,z);
+        return roomData.some(function(room){return room.id===roomId;})?roomId:"corridor";
+      }
       function roomAtCamera() {
         if(camera.position.z>11.2)return "entrance";
         if(camera.position.z>8.6&&Math.abs(camera.position.x)<1.5)return "foyer";
@@ -662,6 +727,7 @@
 
       function loadPolyhavenInstances(assetId,placements) {
         if(!window.THREE||!THREE.GLTFLoader){showToast("The licensed 3D furniture loader is unavailable. Check your connection and reload.");return;}
+        placements.forEach(function(placement){if(!placement.room)placement.room=assetRoomAtPosition(placement.x,placement.z);});
         if(!sceneBuildComplete||!modelLoadsRequested){modelLoadQueue.push({assetId:assetId,placements:placements});return;}
         if(!modelCache[assetId]){
           modelCache[assetId]=new Promise(function(resolve,reject){
@@ -694,6 +760,7 @@
             });
             if(placement.collider)colliders.push({x:placement.x,z:placement.z,hx:placement.collider.hx,hz:placement.collider.hz});
           });
+          requestRender();
         }).catch(function(error){
           if(!reportedModelErrors[assetId]){
             reportedModelErrors[assetId]=true;
@@ -702,23 +769,23 @@
           }
         });
       }
-      function loadFurnitureModels() {
+      function loadFurnitureModels(roomIndex) {
         modelLoadsRequested=true;
-        if(!sceneBuildComplete||modelLoadsStarted)return;
-        modelLoadsStarted=true;
-        var queued=modelLoadQueue;
-        modelLoadQueue=[];
-        if(mobileRendering){
-          var nextModel=0;
-          function loadNextModel(){
-            var item=queued[nextModel++];
-            loadPolyhavenInstances(item.assetId,item.placements);
-            if(nextModel<queued.length)window.setTimeout(loadNextModel,180);
-          }
-          if(queued.length)loadNextModel();
-        }else{
-          queued.forEach(function(item){loadPolyhavenInstances(item.assetId,item.placements);});
-        }
+        if(!sceneBuildComplete)return;
+        var index=Math.max(0,Math.min(roomData.length-1,roomIndex==null?0:roomIndex));
+        var visibleRooms=Object.create(null),batches=Object.create(null);
+        visibleRooms[roomData[index].id]=true;
+        if(index+1<roomData.length)visibleRooms[roomData[index+1].id]=true;
+        modelLoadQueue.forEach(function(item){
+          var placements=item.placements.filter(function(placement){return !placement.loaded&&visibleRooms[placement.room];});
+          if(!placements.length)return;
+          placements.forEach(function(placement){placement.loaded=true;});
+          if(!batches[item.assetId])batches[item.assetId]=[];
+          batches[item.assetId]=batches[item.assetId].concat(placements);
+        });
+        Object.keys(batches).forEach(function(assetId,batchIndex){
+          window.setTimeout(function(){loadPolyhavenInstances(assetId,batches[assetId]);},mobileRendering?batchIndex*220:0);
+        });
       }
       function loadEnvironment() {
         environmentRequested=true;
@@ -733,6 +800,7 @@
           scene.background=texture;
           if(sky)scene.remove(sky);
           environmentGenerator.dispose();
+          requestRender();
         },undefined,function(error){
           console.error("Could not load the CC0 Poly Haven outdoor environment.",error);
           showToast("The outdoor lighting reference could not load; interior lighting remains active.");
@@ -866,7 +934,7 @@
       }
       function buildArtwork(x,y,z,rotation,variant) {
         var group = new THREE.Group(); group.position.set(x,y,z); group.rotation.y=rotation||0; scene.add(group); artworkGroups.push(group);
-        var frame = addMesh(new THREE.BoxGeometry(1.25,1.45,.09),mat.walnut,0,0,0,group);
+        var frame = addMesh(getBoxGeometry(1.25,1.45,.09),mat.walnut,0,0,0,group);
         var canvasMat = new THREE.MeshStandardMaterial({color:variant===1?0x9b8062:variant===2?0x677063:0xc2b39c,roughness:.9});
         var art = addMesh(new THREE.PlaneGeometry(1.05,1.25),canvasMat,0,0,.052,group);
         return group;
@@ -915,7 +983,7 @@
         for (var i = 0; i < blades; i++) {
           var arm = new THREE.Group();
           arm.rotation.y = (i / blades) * Math.PI * 2;
-          var b = new THREE.Mesh(new THREE.BoxGeometry(radius, 0.014, 0.12), bladeMat);
+          var b = new THREE.Mesh(getBoxGeometry(radius, 0.014, 0.12), bladeMat);
           b.position.set(radius * 0.54, 0, 0);
           b.rotation.x = 0.14;
           b.castShadow = true;
@@ -1004,7 +1072,7 @@
           $("#loading").classList.add("failed");
           return;
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,mobileRendering?1:1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,mobileRendering?(lowEndDevice ? 0.9 : 1):1.5));
         renderer.setSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,false);
         renderer.shadowMap.enabled = !mobileRendering;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1222,6 +1290,7 @@
           art.children[0].userData.info=info("Half Soul project gallery","A considered collection","A selection of homes, kitchens and interiors shaped around their owners. Explore concepts for the room you are in.","Project · Interior architecture / residential");
           interactables.push(art.children[0]);
         }
+        mergeStaticSceneMeshes();
         sceneBuildComplete=true;
         if(modelLoadsRequested)loadFurnitureModels();
         if(environmentRequested)loadEnvironment();
@@ -1238,9 +1307,8 @@
         canvas.addEventListener("pointerup", function () { lastPointer=null; });
         setupInput();
         $("#loadStatus").textContent="House ready";
-        animationFrameId=requestAnimationFrame(animate);
+        requestRender();
         requestAnimationFrame(function () { $("#loading").classList.add("done"); });
-        requestAnimationFrame(loadEnvironment);
       }
 
       function createDust() {
@@ -1296,11 +1364,26 @@
       function startTour() {
         if(entered)return;
         entered=true;
-        loadFurnitureModels();
-        loadEnvironment();
+        lastSceneInteraction=Date.now();
+        loadFurnitureModels(lastRoom<0?0:lastRoom);
+        scheduleEnvironmentLoad();
         if(!mobileRendering)loadGalleryTextures();
         document.body.classList.add("tour-started");
         $("#welcome").classList.add("dismissed");
+        requestRender();
+      }
+      function scheduleEnvironmentLoad() {
+        if(environmentStarted||environmentLoadScheduled)return;
+        environmentLoadScheduled=true;
+        function waitForIdle() {
+          if(document.visibilityState==="hidden"||Date.now()-lastSceneInteraction<1800) {
+            window.setTimeout(waitForIdle,900);
+            return;
+          }
+          environmentLoadScheduled=false;
+          loadEnvironment();
+        }
+        window.setTimeout(waitForIdle,1000);
       }
       function resize() {
         if(!renderer||!camera)return;
@@ -1309,12 +1392,13 @@
         camera.aspect=width/height;
         camera.fov=window.innerWidth<700?72:67;
         camera.updateProjectionMatrix();
-        frameInterval=mobileRendering?1000/40:1000/45;
+        frameInterval=lowEndDevice?1000/30:mobileRendering?1000/45:1000/60;
         renderer.shadowMap.enabled=!mobileRendering;
         if(sunLight)sunLight.castShadow=!mobileRendering;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileRendering?1:1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileRendering?(lowEndDevice ? 0.9 : 1):1.5));
         renderer.setSize(width,height,false);
         if(entered&&!freeMode)targetProgress=pageProgress();
+        requestRender();
       }
       function loadGalleryTextures() {
         galleryTexturesRequested=true;
@@ -1336,6 +1420,7 @@
           galleryLoader.load(galleryImages[index%galleryImages.length],function(texture){
             texture.encoding=THREE.sRGBEncoding;
             group.children[1].material=new THREE.MeshBasicMaterial({map:texture,toneMapped:false});
+            requestRender();
           },undefined,function(){
             showToast("A project image could not load; the house tour remains available.");
           });
@@ -1364,6 +1449,7 @@
       function updateRoomInfo(index) {
         if(index===lastRoom)return;
         lastRoom=index;
+        if(entered)loadFurnitureModels(index);
         if(mobileRendering&&index>=5)loadGalleryTextures();
         var room=roomData[index];
         activeRoomId=room.id;
@@ -1378,30 +1464,35 @@
         roomMenu.querySelectorAll("button").forEach(function(b,j){b.classList.toggle("active",j===index);});
         $("#scrollCue").querySelector("span").textContent=index>0?"Keep scrolling to walk":"Scroll to walk";
       }
-      function animateDoorTargets() {
+      function animateDoorTargets(delta) {
+        var animating=false,blend=1-Math.exp(-7*delta);
         doorGroups.forEach(function(door){
           var distance=Math.hypot(camera.position.x-door.x,camera.position.z-door.z);
           var shouldOpen=door.exterior ? (!entered && distance<4 || entered && distance<2.1) : distance<1.6;
           if(door.exterior && !entered) shouldOpen=false;
           door.open=shouldOpen;
           var target=door.baseRotation+(shouldOpen?-.95:0);
-          door.group.rotation.y=reducedMotion?target:door.group.rotation.y+(target-door.group.rotation.y)*.055;
+          door.group.rotation.y=reducedMotion?target:door.group.rotation.y+(target-door.group.rotation.y)*blend;
+          if(Math.abs(target-door.group.rotation.y)>.004)animating=true;
         });
+        return animating;
       }
-      function chooseScrollCamera(progress) {
+      function chooseScrollCamera(progress,deltaTime) {
         var pos=cameraPath.getPointAt(Math.max(0,Math.min(1,progress)));
-        camera.position.lerp(pos,mobileRendering ? 0.18 : 0.105);
+        var blend=1-Math.exp(-(mobileRendering?9:7)*deltaTime);
+        camera.position.lerp(pos,blend);
         var room=roomData.find(function(item){return item.id===activeRoomId;});
         var tangent=cameraPath.getTangentAt(Math.max(0,Math.min(1,progress)));
         var focusX=room?room.focusX:camera.position.x+tangent.x;
         var focusZ=room?room.focusZ:camera.position.z+tangent.z;
         var focusDistance=Math.hypot(focusX-camera.position.x,focusZ-camera.position.z);
         var targetYaw=focusDistance<.75?Math.atan2(-tangent.x,-tangent.z):Math.atan2(-(focusX-camera.position.x),-(focusZ-camera.position.z));
-        var delta=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
-        yaw+=delta*(mobileRendering ? 0.18 : 0.12);
-        var targetRoll=Math.max(-.012,Math.min(.012,-delta*.035));
+        var yawDelta=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
+        yaw+=yawDelta*blend;
+        var targetRoll=Math.max(-.012,Math.min(.012,-yawDelta*.035));
         camera.rotation.set(-.02,yaw,targetRoll); // subtle architectural bank into turns
         camera.rotation.set(0,yaw,0);
+        return camera.position.distanceToSquared(pos)>.0001||Math.abs(yawDelta)>.001;
       }
       function setFreeCamera(delta) {
         var speed=freeMode && keyState.ShiftLeft?4.8:2.6;
@@ -1433,29 +1524,42 @@
         }
         return false;
       }
+      function hasFreeMovementInput() {
+        return !!(keyState.KeyW||keyState.ArrowUp||keyState.KeyS||keyState.ArrowDown||keyState.KeyA||keyState.ArrowLeft||keyState.KeyD||keyState.ArrowRight||touchMove.forward||touchMove.back||touchMove.left||touchMove.right);
+      }
+      function requestRender() {
+        if(renderQueued||!renderer||document.visibilityState==="hidden")return;
+        renderQueued=true;
+        animationFrameId=window.requestAnimationFrame(function(timestamp){
+          renderQueued=false;
+          animationFrameId=null;
+          animate(timestamp);
+        });
+      }
       function animate(timestamp) {
-        if(document.visibilityState==="hidden"){animationFrameId=null;return;}
-        animationFrameId=requestAnimationFrame(animate);
-        if(!renderer||!scene)return;
-        if(timestamp-lastFrameTime<frameInterval)return;
+        animationFrameId=null;
+        if(document.visibilityState==="hidden"||!renderer||!scene)return;
+        if(timestamp-lastFrameTime<frameInterval){requestRender();return;}
         lastFrameTime=timestamp;
         var delta=Math.min(clock.getDelta(),.05);clockNow+=delta;
+        var cameraPathAnimating=false;
         if(freeMode){
           setFreeCamera(delta);
           setRoomInfoById(roomAtCamera());
         }else if(entered){
-          currentProgress+=(targetProgress-currentProgress)*(mobileRendering ? 0.2 : 0.11);
+          currentProgress+=(targetProgress-currentProgress)*(1-Math.exp(-(mobileRendering?9:7)*delta));
           setRoomInfo(currentProgress);
-          chooseScrollCamera(currentProgress);
+          cameraPathAnimating=chooseScrollCamera(currentProgress,delta);
           $("#progressFill").style.height=(currentProgress*100)+"%";
           $("#scrollCue").style.opacity=currentProgress>.94?"0":"1";
         }
-        animateDoorTargets();
+        var doorsAnimating=animateDoorTargets(delta),lightsAnimating=false;
         var cameraRoom=roomFromPosition(camera.position.x,camera.position.z);
-        roomLights.forEach(function(item){
+        if(entered)roomLights.forEach(function(item){
           var active=cameraRoom===item.zone;
-          var base=item.base;
-          item.light.intensity+=((active?base:base*.36)-item.light.intensity)*.025;
+          var base=item.base,target=active?base:base*.36;
+          item.light.intensity+=(target-item.light.intensity)*(1-Math.exp(-3*delta));
+          if(Math.abs(target-item.light.intensity)>.01)lightsAnimating=true;
         });
         if(!reducedMotion){
           curtainMeshes.forEach(function(mesh,i){mesh.position.x=mesh.userData.curtainBase+Math.sin(clockNow*.75+i*.38)*.025;});
@@ -1471,18 +1575,24 @@
           dust.points.geometry.attributes.position.needsUpdate=true;
         }
         renderer.render(scene,camera);
+        var cameraAnimating=freeMode?hasFreeMovementInput():entered&&(cameraPathAnimating||Math.abs(targetProgress-currentProgress)>.0005);
+        if(cameraAnimating||doorsAnimating||lightsAnimating)requestRender();
       }
 
       function onPointerMove(event) {
         if(freeMode&&pointerLocked){
           yaw-=event.movementX*.0022;
           pitch=Math.max(-.55,Math.min(.55,pitch-event.movementY*.0017));
+          lastSceneInteraction=Date.now();
+          requestRender();
           return;
         }
         if(freeMode&&lastPointer){
           var dx=event.clientX-lastPointer.x,dy=event.clientY-lastPointer.y;
           yaw-=dx*.004;pitch=Math.max(-.55,Math.min(.55,pitch-dy*.003));
           lastPointer={x:event.clientX,y:event.clientY};
+          lastSceneInteraction=Date.now();
+          requestRender();
           return;
         }
         if(event.pointerType==="touch")return;
@@ -1506,6 +1616,7 @@
           while(obj&&!obj.userData.info)obj=obj.parent;
           if(obj&&obj.userData.info)showDetail(obj.userData.info,obj);
         }
+        requestRender();
       }
       function projectRoomAtCamera() {
         return freeMode?roomAtCamera():activeRoomId;
@@ -1523,21 +1634,24 @@
         $("#detailMaterial").textContent=data.material;
         $("#detailProjects").setAttribute("aria-label","See design concepts for the "+projectRoomAtCamera()+" interior");
         detailCard.classList.add("open");
+        requestRender();
       }
       function clearSelection() {
         if(selectedObject&&selectedObject.material&&selectedObject.material.emissive&&glowOriginal!==null){
           selectedObject.material.emissive.setHex(glowOriginal);
         }
         selectedObject=null;glowOriginal=null;
+        requestRender();
       }
       function closeDetail() { detailCard.classList.remove("open");clearSelection(); }
       function setupInput() {
         window.addEventListener("keydown",function(e){
           keyState[e.code]=true;
+          if(freeMode){lastSceneInteraction=Date.now();requestRender();}
           if(e.code==="Escape"&&freeMode){toggleFreeMode(false);return;}
           if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].indexOf(e.code)!==-1&&freeMode)e.preventDefault();
         },{passive:false});
-        window.addEventListener("keyup",function(e){keyState[e.code]=false;});
+        window.addEventListener("keyup",function(e){keyState[e.code]=false;requestRender();});
         document.addEventListener("pointerlockchange",function(){pointerLocked=document.pointerLockElement===canvas;});
         canvas.addEventListener("pointerup",function(){lastPointer=null;});
         canvas.addEventListener("pointercancel",function(){lastPointer=null;});
@@ -1547,13 +1661,13 @@
           var forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
           var amt=Math.max(-1,Math.min(1,e.deltaY/240))*1.15;
           var candidate={x:camera.position.x+forward.x*amt,z:camera.position.z+forward.z*amt};
-          if(!collides(candidate))camera.position.set(candidate.x,1.65,candidate.z);
+          if(!collides(candidate)){camera.position.set(candidate.x,1.65,candidate.z);requestRender();}
         },{passive:false});
         var touchControls=document.querySelectorAll("[data-move]");
         touchControls.forEach(function(button){
           var move=button.dataset.move;
-          button.addEventListener("pointerdown",function(e){e.preventDefault();touchMove[move]=true;button.setPointerCapture(e.pointerId);});
-          ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){button.addEventListener(type,function(){touchMove[move]=false;});});
+          button.addEventListener("pointerdown",function(e){e.preventDefault();touchMove[move]=true;lastSceneInteraction=Date.now();button.setPointerCapture(e.pointerId);requestRender();});
+          ["pointerup","pointercancel","lostpointercapture"].forEach(function(type){button.addEventListener(type,function(){touchMove[move]=false;requestRender();});});
         });
       }
       function toggleFreeMode(on) {
@@ -1578,6 +1692,8 @@
           keyState=Object.create(null);touchMove=Object.create(null);
           targetProgress=pageProgress();currentProgress=targetProgress;
         }
+        lastSceneInteraction=Date.now();
+        requestRender();
       }
       function showToast(message) {
         var toast=$("#toast");toast.textContent=message;toast.classList.add("show");
@@ -1806,13 +1922,19 @@
         previousScrollY=scrollY;
         if(!entered||freeMode)return;
         targetProgress=pageProgress();
+        lastSceneInteraction=Date.now();
+        requestRender();
       },{passive:true});
 
       document.addEventListener("visibilitychange",function(){
-        if(document.visibilityState==="visible"&&renderer&&animationFrameId===null){
+        if(document.visibilityState==="hidden"&&animationFrameId!==null){
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId=null;
+          renderQueued=false;
+        }else if(document.visibilityState==="visible"&&renderer){
           clock.getDelta();
           lastFrameTime=0;
-          animationFrameId=requestAnimationFrame(animate);
+          requestRender();
         }
       });
 
