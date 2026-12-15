@@ -40,7 +40,7 @@
     .eyebrow { color: var(--bronze); font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; }
     .journey { position: relative; height: 1800vh; }
     .viewport { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 520px; overflow: hidden; background: #22231f; isolation: isolate; }
-    #houseCanvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #houseCanvas { display: block; width: 100%; height: 100%; outline: none; touch-action: pan-y; }
     .viewport::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg,rgba(13,13,11,.42),transparent 42%),linear-gradient(0deg,rgba(13,13,11,.42),transparent 39%); }
     .loading { position: absolute; z-index: 30; inset: 0; overflow: hidden; display: grid; place-items: center; background: #1e5788; transition: opacity .45s ease, visibility .45s ease; }
     .loading.done { opacity: 0; visibility: hidden; }
@@ -404,12 +404,13 @@
       ];
       var pathPoints = waypoints.map(function (p) { return new THREE.Vector3(p.x, 1.65, p.z); });
       var cameraPath = new THREE.CatmullRomCurve3(pathPoints, false, "centripetal");
-      var scene, camera, renderer, raycaster, clock, sky = null, doorGroups = [], colliders = [], interactables = [], roomLights = [], curtainMeshes = [], artworkGroups = [], ceilingFans = [], dust = null, soundContext = null, soundNodes = [];
+      var scene, camera, renderer, raycaster, clock, sky = null, sunLight = null, doorGroups = [], colliders = [], interactables = [], roomLights = [], curtainMeshes = [], artworkGroups = [], ceilingFans = [], dust = null, soundContext = null, soundNodes = [];
       var currentProgress = 0, targetProgress = 0, entered = false, freeMode = false, pointerLocked = false, soundOn = false, lastRoom = -1, activeRoomId = roomData[0].id;
       var yaw = 0, pitch = 0, lastPointer = null, selectedObject = null, glowOriginal = null;
       var keyState = Object.create(null), touchMove = Object.create(null), overlayReturnFocus = null, noticeTimer = null, toastTimer = null;
       var clockNow = 0, lastFrameTime = 0, animationFrameId = null;
-      var frameInterval = window.innerWidth < 700 ? 1000 / 30 : 1000 / 45;
+      var mobileRendering = window.innerWidth <= 720;
+      var frameInterval = mobileRendering ? 1000 / 40 : 1000 / 45;
       var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       var galleryTexturesRequested = false, galleryTexturesStarted = false;
       var sceneBuildComplete = false, modelLoadsRequested = false, modelLoadsStarted = false, modelLoadQueue = [];
@@ -707,7 +708,17 @@
         modelLoadsStarted=true;
         var queued=modelLoadQueue;
         modelLoadQueue=[];
-        queued.forEach(function(item){loadPolyhavenInstances(item.assetId,item.placements);});
+        if(mobileRendering){
+          var nextModel=0;
+          function loadNextModel(){
+            var item=queued[nextModel++];
+            loadPolyhavenInstances(item.assetId,item.placements);
+            if(nextModel<queued.length)window.setTimeout(loadNextModel,180);
+          }
+          if(queued.length)loadNextModel();
+        }else{
+          queued.forEach(function(item){loadPolyhavenInstances(item.assetId,item.placements);});
+        }
       }
       function loadEnvironment() {
         environmentRequested=true;
@@ -982,20 +993,20 @@
         var skyTexture=new THREE.CanvasTexture(skyCanvas);
         sky=new THREE.Mesh(new THREE.SphereGeometry(85,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false}));
         sky.renderOrder=-10;scene.add(sky);
-        camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, .08, 150);
+        camera = new THREE.PerspectiveCamera(70, (canvas.clientWidth||window.innerWidth)/(canvas.clientHeight||window.innerHeight), .08, 150);
         camera.position.set(0,1.65,31.5);
         camera.rotation.order = "YXZ";
         camera.rotation.set(0,0,0);
         try {
-          renderer = new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
+          renderer = new THREE.WebGLRenderer({canvas:canvas,antialias:!mobileRendering,alpha:false,powerPreference:"high-performance"});
         } catch (error) {
           $("#loadStatus").textContent="Your browser could not start the 3D tour. Enable hardware acceleration or try a WebGL-enabled browser.";
           $("#loading").classList.add("failed");
           return;
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,window.innerWidth<700?1.25:1.5));
-        renderer.setSize(window.innerWidth,window.innerHeight,false);
-        renderer.shadowMap.enabled = true;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,mobileRendering?1:1.5));
+        renderer.setSize(canvas.clientWidth||window.innerWidth,canvas.clientHeight||window.innerHeight,false);
+        renderer.shadowMap.enabled = !mobileRendering;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1005,10 +1016,10 @@
         clock = new THREE.Clock();
 
         var hemi = new THREE.HemisphereLight(0xefe9dc,0x5a4f40,.82); scene.add(hemi);
-        var sun = new THREE.DirectionalLight(0xffb86b,1.35);
-        sun.position.set(-14,7.5,16); sun.castShadow = true;
-        sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-22; sun.shadow.camera.right=22; sun.shadow.camera.top=20; sun.shadow.camera.bottom=-24; sun.shadow.bias=-.0002;
-        scene.add(sun);
+        sunLight = new THREE.DirectionalLight(0xffb86b,1.35);
+        sunLight.position.set(-14,7.5,16); sunLight.castShadow = !mobileRendering;
+        sunLight.shadow.mapSize.set(1024,1024); sunLight.shadow.camera.left=-22; sunLight.shadow.camera.right=22; sunLight.shadow.camera.top=20; sunLight.shadow.camera.bottom=-24; sunLight.shadow.bias=-.0002;
+        scene.add(sunLight);
         var fill = new THREE.DirectionalLight(0xd6e2e6,.32); fill.position.set(9,8,-12); scene.add(fill);
 
         var outside = new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x50594a,roughness:1}));
@@ -1233,7 +1244,7 @@
       }
 
       function createDust() {
-        var count=360, positions=new Float32Array(count*3), speeds=[];
+        var count=mobileRendering?120:360, positions=new Float32Array(count*3), speeds=[];
         for(var i=0;i<count;i++){
           positions[i*3]=(Math.random()-.5)*17;
           positions[i*3+1]=Math.random()*3.2+.15;
@@ -1287,18 +1298,23 @@
         entered=true;
         loadFurnitureModels();
         loadEnvironment();
-        loadGalleryTextures();
+        if(!mobileRendering)loadGalleryTextures();
         document.body.classList.add("tour-started");
         $("#welcome").classList.add("dismissed");
       }
       function resize() {
         if(!renderer||!camera)return;
-        camera.aspect=window.innerWidth/window.innerHeight;
+        mobileRendering=window.innerWidth<=720;
+        var width=canvas.clientWidth||window.innerWidth,height=canvas.clientHeight||window.innerHeight;
+        camera.aspect=width/height;
         camera.fov=window.innerWidth<700?72:67;
         camera.updateProjectionMatrix();
-        frameInterval=window.innerWidth<700?1000/30:1000/45;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.25:1.5));
-        renderer.setSize(window.innerWidth,window.innerHeight,false);
+        frameInterval=mobileRendering?1000/40:1000/45;
+        renderer.shadowMap.enabled=!mobileRendering;
+        if(sunLight)sunLight.castShadow=!mobileRendering;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileRendering?1:1.5));
+        renderer.setSize(width,height,false);
+        if(entered&&!freeMode)targetProgress=pageProgress();
       }
       function loadGalleryTextures() {
         galleryTexturesRequested=true;
@@ -1348,6 +1364,7 @@
       function updateRoomInfo(index) {
         if(index===lastRoom)return;
         lastRoom=index;
+        if(mobileRendering&&index>=5)loadGalleryTextures();
         var room=roomData[index];
         activeRoomId=room.id;
         $("#roomEyebrow").textContent=room.label;
@@ -1373,7 +1390,7 @@
       }
       function chooseScrollCamera(progress) {
         var pos=cameraPath.getPointAt(Math.max(0,Math.min(1,progress)));
-        camera.position.lerp(pos,.105);
+        camera.position.lerp(pos,mobileRendering ? 0.18 : 0.105);
         var room=roomData.find(function(item){return item.id===activeRoomId;});
         var tangent=cameraPath.getTangentAt(Math.max(0,Math.min(1,progress)));
         var focusX=room?room.focusX:camera.position.x+tangent.x;
@@ -1381,7 +1398,7 @@
         var focusDistance=Math.hypot(focusX-camera.position.x,focusZ-camera.position.z);
         var targetYaw=focusDistance<.75?Math.atan2(-tangent.x,-tangent.z):Math.atan2(-(focusX-camera.position.x),-(focusZ-camera.position.z));
         var delta=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
-        yaw+=delta*.12;
+        yaw+=delta*(mobileRendering ? 0.18 : 0.12);
         var targetRoll=Math.max(-.012,Math.min(.012,-delta*.035));
         camera.rotation.set(-.02,yaw,targetRoll); // subtle architectural bank into turns
         camera.rotation.set(0,yaw,0);
@@ -1427,17 +1444,16 @@
           setFreeCamera(delta);
           setRoomInfoById(roomAtCamera());
         }else if(entered){
-          var p=pageProgress();
-          targetProgress=p;
-          currentProgress+=(targetProgress-currentProgress)*.11;
+          currentProgress+=(targetProgress-currentProgress)*(mobileRendering ? 0.2 : 0.11);
           setRoomInfo(currentProgress);
           chooseScrollCamera(currentProgress);
           $("#progressFill").style.height=(currentProgress*100)+"%";
           $("#scrollCue").style.opacity=currentProgress>.94?"0":"1";
         }
         animateDoorTargets();
+        var cameraRoom=roomFromPosition(camera.position.x,camera.position.z);
         roomLights.forEach(function(item){
-          var active=roomFromPosition(camera.position.x,camera.position.z)===item.zone;
+          var active=cameraRoom===item.zone;
           var base=item.base;
           item.light.intensity+=((active?base:base*.36)-item.light.intensity)*.025;
         });
@@ -1469,6 +1485,7 @@
           lastPointer={x:event.clientX,y:event.clientY};
           return;
         }
+        if(event.pointerType==="touch")return;
         var rect=canvas.getBoundingClientRect();
         var mouse=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
         raycaster.setFromCamera(mouse,camera);
@@ -1541,6 +1558,7 @@
       }
       function toggleFreeMode(on) {
         freeMode=on;
+        canvas.style.touchAction=on?"none":"pan-y";
         $("#freeToggle").setAttribute("aria-pressed",String(on));
         $("#freeToggle").setAttribute("aria-label",on?"Exit free exploration":"Start free exploration");
         $("#freeNotice").classList.toggle("show",on);
