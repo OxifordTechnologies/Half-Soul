@@ -41,7 +41,7 @@
     .viewport { position: sticky; top: 0; width: 100%; height: 100svh; min-height: 520px; overflow: hidden; background: #22231f; isolation: isolate; }
     .hero-preview { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; transition: opacity .55s ease; }
     .hero-preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-    #houseCanvas { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; outline: none; opacity: 0; pointer-events: none; touch-action: pan-y; transition: opacity .55s ease; }
+    #houseCanvas { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; outline: none; opacity: 0; pointer-events: none; touch-action: pan-y pinch-zoom; transition: opacity .55s ease; }
     .viewport.experience-ready #houseCanvas { opacity: 1; pointer-events: auto; }
     .viewport.experience-ready .hero-preview { opacity: 0; }
     .viewport::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg,rgba(13,13,11,.42),transparent 42%),linear-gradient(0deg,rgba(13,13,11,.42),transparent 39%); }
@@ -225,28 +225,32 @@
       .top-button { min-width: 36px; width: 36px; justify-content: center; padding: 0; font-size: 0; }
       .top-button .button-icon { font-size: .83rem; }
       .top-button.contact-link { width: auto; padding: 0 12px; font-size: .52rem; }
-      .room-indicator { top: auto; bottom: calc(86px + env(safe-area-inset-bottom,0px)); left: clamp(16px,4vw,26px); width: min(66vw,330px); max-width: calc(100vw - 32px); }
-      .room-indicator h1 { max-width: 9ch; margin: 7px 0 8px; font-size: clamp(2.2rem,8.5vw,3.2rem); }
-      .room-indicator > p { max-width: 30ch; font-size: .61rem; line-height: 1.45; }
-      .room-story { width: 100%; max-width: none; margin-top: 9px; padding: 9px 10px; }
-      .room-story-label { font-size: .54rem; }
-      .room-story-copy { margin: 5px 0 7px; font-size: .58rem; line-height: 1.4; }
-      .room-story-link { font-size: .54rem; }
-      .room-projects { margin-top: 6px; font-size: .54rem; }
+      .room-indicator { top: auto; bottom: calc(74px + env(safe-area-inset-bottom,0px)); left: clamp(14px,4vw,24px); width: min(72vw,310px); max-width: calc(100vw - 48px); }
+      .room-indicator h1 { max-width: 11ch; margin: 5px 0 6px; font-size: clamp(1.8rem,7.4vw,2.35rem); }
+      .room-indicator > p { max-width: 30ch; font-size: .62rem; line-height: 1.4; }
+      .room-story { width: 100%; max-width: none; margin-top: 7px; padding: 0 0 0 9px; border: 0; border-left: 1px solid rgba(244,239,230,.32); background: transparent; backdrop-filter: none; }
+      .room-story-label { font-size: .52rem; }
+      .room-story-copy { display: -webkit-box; overflow: hidden; margin: 4px 0 4px; font-size: .58rem; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+      .room-story-link { min-height: 30px; font-size: .5rem; }
+      .room-projects { margin-top: 3px; font-size: .5rem; }
       .progress-wrap { right: 19px; height: 145px; }
       .welcome { padding: 0 23px 13vh; }
       .welcome::before { background-position: center; }
-      .welcome-caption { right: 23px; bottom: 27px; max-width: 150px; padding-left: 10px; }
-      .welcome-caption strong { font-size: 1rem; }
+      .welcome-caption { display: block; top: calc(82px + env(safe-area-inset-top,0px)); right: 16px; bottom: auto; max-width: 128px; padding: 9px 0 9px 10px; }
+      .welcome-caption span { font-size: .47rem; }
+      .welcome-caption strong { font-size: .95rem; }
+      .welcome-caption small { margin-top: 7px; font-size: .45rem; }
       .welcome-copy { max-width: 100%; }
-      .welcome-copy h2 { font-size: clamp(2.65rem,10.5vw,4.2rem); }
-      .welcome-copy p { max-width: 290px; font-size: .73rem; }
+      .welcome-copy h2 { font-size: clamp(1.9rem,8vw,3rem); }
+      .welcome-copy p { max-width: 290px; font-size: .7rem; }
       .welcome-actions { align-items: flex-start; flex-direction: column; gap: 5px; }
-      .welcome-scroll-hint { margin-top: 14px; font-size: .48rem; }
-      .welcome-caption { display: none; }
+      .welcome-scroll-hint { margin-top: 10px; font-size: .46rem; }
       .scroll-cue { bottom: 24px; }
       .sound-note { display: none; }
-      .detail-card { right: 14px; bottom: 82px; }
+      .detail-card { right: 12px; bottom: calc(62px + env(safe-area-inset-bottom,0px)); left: 12px; width: auto; max-width: 330px; margin-inline: auto; padding: 18px 19px; }
+      .detail-card h3 { font-size: 1.55rem; }
+      .detail-card p { font-size: .66rem; }
+      .viewport.detail-open .room-indicator, .viewport.detail-open .scroll-cue { visibility: hidden; opacity: 0; }
       .free-controls { right: 15px; bottom: 15px; }
       .panel-grid { grid-template-columns: 1fr 1fr; }
       .panel-tile { min-height: 135px; }
@@ -254,17 +258,20 @@
       .panel-tile { min-height: 150px; }
       .service-card { min-height: 145px; }
     }
-    @media (max-width: 430px) {
+    @media (max-width: 440px) {
       .brand-logo { width: 43px; height: 43px; }
       .brand-copy { display: none; }
       .top-controls { gap: 5px; }
       .top-button { min-width: 33px; width: 33px; height: 33px; }
       .top-button.contact-link { font-size: .47rem; }
-      .room-indicator { left: 16px; bottom: calc(104px + env(safe-area-inset-bottom,0px)); max-width: calc(100vw - 32px); }
-      .room-indicator h1 { font-size: clamp(2rem,8.8vw,2.7rem); }
-      .room-indicator > p { max-width: 235px; }
-      .room-story { max-width: 76vw; }
-      .progress-wrap { top: 48%; height: 125px; }
+      .room-indicator { left: 14px; bottom: calc(72px + env(safe-area-inset-bottom,0px)); width: min(74vw,290px); max-width: calc(100vw - 46px); }
+      .room-indicator h1 { font-size: clamp(1.7rem,7.5vw,2.15rem); }
+      .room-indicator > p { max-width: 26ch; }
+      .room-story { max-width: none; }
+      .progress-wrap { top: 45%; right: 14px; height: 112px; }
+      .welcome { padding-right: 17px; padding-left: 18px; padding-bottom: 10vh; }
+      .welcome-caption { right: 14px; max-width: 116px; }
+      .welcome-copy p { max-width: 260px; }
       .form { grid-template-columns: 1fr; }
       .field.wide { grid-column: auto; }
       .panel-grid { grid-template-columns: 1fr 1fr; }
@@ -1384,6 +1391,7 @@
         setRoomInfo(0);
         canvas.addEventListener("pointermove", onPointerMove);
         canvas.addEventListener("pointerdown", onPointerDown);
+        canvas.addEventListener("click", onCanvasClick);
         canvas.addEventListener("pointerup", function () { lastPointer=null; });
         setupInput();
         $("#loadStatus").textContent="House ready";
@@ -1695,6 +1703,9 @@
           lastPointer={x:event.clientX,y:event.clientY};
           if(canvas.requestPointerLock&&!pointerLocked&&window.innerWidth>720)canvas.requestPointerLock();
         }
+        requestRender();
+      }
+      function onCanvasClick(event) {
         var rect=canvas.getBoundingClientRect();
         var mouse=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
         raycaster.setFromCamera(mouse,camera);
@@ -1722,6 +1733,7 @@
         $("#detailMaterial").textContent=data.material;
         $("#detailProjects").setAttribute("aria-label","See design concepts for the "+projectRoomAtCamera()+" interior");
         detailCard.classList.add("open");
+        $("#viewport").classList.add("detail-open");
         requestRender();
       }
       function clearSelection() {
@@ -1731,7 +1743,7 @@
         selectedObject=null;glowOriginal=null;
         requestRender();
       }
-      function closeDetail() { detailCard.classList.remove("open");clearSelection(); }
+      function closeDetail() { detailCard.classList.remove("open");$("#viewport").classList.remove("detail-open");clearSelection(); }
       function setupInput() {
         window.addEventListener("keydown",function(e){
           keyState[e.code]=true;
@@ -1760,7 +1772,7 @@
       }
       function toggleFreeMode(on) {
         freeMode=on;
-        canvas.style.touchAction=on?"none":"pan-y";
+        canvas.style.touchAction=on?"pinch-zoom":"pan-y pinch-zoom";
         $("#freeToggle").setAttribute("aria-pressed",String(on));
         $("#freeToggle").setAttribute("aria-label",on?"Exit free exploration":"Start free exploration");
         $("#freeNotice").classList.toggle("show",on);
